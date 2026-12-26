@@ -207,6 +207,9 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
     <div class="field"><label for="setCorr">Correct for the nail sitting higher than the coin</label><input id="setCorr" type="checkbox" checked></div>
     <div class="field"><label for="setHF">Nail edge height, fingers, mm</label><input id="setHF" type="number" step="0.5" value="7.5"></div>
     <div class="field"><label for="setHT">Nail edge height, thumb, mm</label><input id="setHT" type="number" step="0.5" value="9.5"></div>
+    <div class="field"><label for="setCalF">Calibration factor, fingers</label><input id="setCalF" type="number" step="0.01" value="1.16"></div>
+    <div class="field"><label for="setCalT">Calibration factor, thumb</label><input id="setCalT" type="number" step="0.01" value="1.22"></div>
+    <p class="small">Calibration multiplies the width along the curve. The defaults come from one hand measured with a tape, so treat them as provisional. They assume the height correction is on.</p>
     <div class="field"><label for="setFov">Camera field of view, long side, degrees</label><input id="setFov" type="number" step="1" value="66"></div>
     <div class="field"><label for="setTO">Offer to skip an end-on photo after, seconds</label><input id="setTO" type="number" step="1" value="20"></div>
   </details>
@@ -648,8 +651,13 @@ const OKC = '#2EE6A0';
 const S = {
   country: 'Sweden', coinId: 'sek5', age: '30-49', dominant: 'right', mode: 'live',
   shots: {}, variant: null, cart: 0, retake: null, markIdx: 0,
-  set: { corr: true, hF: 7.5, hT: 9.5, hCoin: 2, fov: 66, timeout: 20 }
+  set: { corr: true, hF: 7.5, hT: 9.5, hCoin: 2, fov: 66, timeout: 20, calF: 1.16, calT: 1.22 }
 };
+try {
+  const c = JSON.parse(localStorage.getItem('nailsize-cal') || 'null');
+  if (c && c.calF > 0 && c.calT > 0) { S.set.calF = c.calF; S.set.calT = c.calT; }
+} catch (e) { /* storage can be empty or blocked */ }
+const saveCal = () => { try { localStorage.setItem('nailsize-cal', JSON.stringify({ calF: S.set.calF, calT: S.set.calT })); } catch (e) { } };
 try {
   const saved = JSON.parse(localStorage.getItem('nailsize-setup') || 'null');
   if (saved) { ['country', 'coinId', 'age', 'dominant'].forEach(k => { if (saved[k]) S[k] = saved[k]; }); }
@@ -722,7 +730,12 @@ function readSettings() {
   S.set.hT = clamp(parseFloat($('#setHT').value) || 9.5, 0, 25);
   S.set.fov = clamp(parseFloat($('#setFov').value) || 66, 30, 110);
   S.set.timeout = clamp(parseFloat($('#setTO').value) || 20, 5, 120);
+  S.set.calF = clamp(parseFloat($('#setCalF').value) || 1, 0.8, 1.6);
+  S.set.calT = clamp(parseFloat($('#setCalT').value) || 1, 0.8, 1.6);
 }
+const showCal = () => { $('#setCalF').value = S.set.calF.toFixed(2); $('#setCalT').value = S.set.calT.toFixed(2); };
+showCal();
+['#setCalF', '#setCalT'].forEach(q => $(q).addEventListener('change', () => { readSettings(); saveCal(); }));
 $('#tRun').addEventListener('click', () => {
   const m = parseFloat($('#tMid').value), t = parseFloat($('#tThumb').value);
   if (!isFinite(m) || !isFinite(t)) return;
@@ -1307,7 +1320,8 @@ function calculate() {
     const cu = end && end.status === 'captured' && end.marks ? V.curveFromMarks(end.marks.L, end.marks.A, end.marks.R) : null;
     if (cu) { arc = chord * cu.factor; k = cu.k; R = cu.alpha > 1e-3 ? chord / (2 * Math.sin(cu.alpha)) : Infinity; src = 'photo'; }
     else { R = DEF_R[f] * AGE_F[S.age]; arc = V.arcFromRadius(chord, R); src = 'default'; out.lowConf.push(f); }
-    out.fingers[f] = { raw, factor, chord, arc, src, k, R, camDist, ppm, coin };
+    const model = arc, cal = f === 'thumb' ? S.set.calT : S.set.calF; arc = model * cal;
+    out.fingers[f] = { raw, factor, chord, arc, model, cal, src, k, R, camDist, ppm, coin };
   }
   out.pick = V.pickSize(out.fingers.middle.arc, out.fingers.thumb.arc);
   setTimeout(() => showResult(out), 900);
@@ -1323,7 +1337,25 @@ function ruler(el, label, value, lo, hi, bands) {
   el.innerHTML = `<div class="cap"><span>${label}</span><b>${f1(value)} mm</b></div>` + s;
 }
 const MID_BANDS = [['S', 11, 12], ['M', 12, 13], ['L', 13, 14.2]], TH_BANDS = [['S', 14, 15], ['M', 15, 16], ['L', 16, 17.2]];
-function detailsHtml(out) {
+function bindCal(root, out) {
+  const go = root.querySelector('[data-cal-go]'); if (!go) return;
+  go.onclick = () => {
+    const parts = [];
+    for (const f of ['middle', 'thumb']) {
+      const v = parseFloat(root.querySelector(`[data-cal="${f}"]`).value), fi = out.fingers[f];
+      if (!isFinite(v) || v <= 0) continue;
+      const c = clamp(v / fi.model, 0.8, 1.6);
+      if (f === 'thumb') S.set.calT = c; else S.set.calF = c;
+      fi.cal = c; fi.arc = fi.model * c;
+      parts.push(`${f === 'thumb' ? 'thumb' : 'fingers'} × ${c.toFixed(2)} (tape ${f1(v)} mm, photos ${f1(fi.model)} mm)`);
+    }
+    if (!parts.length) return;
+    showCal(); saveCal();
+    out.calNote = 'Calibration set from this hand: ' + parts.join(', ') + '. It is saved in this browser and used for the next scans.';
+    out.pick = V.pickSize(out.fingers.middle.arc, out.fingers.thumb.arc); showResult(out);
+  };
+}
+function detailsHtml(out, pre) {
   if (out.manual) return '<p class="small">Widths were typed in the test tools, so there are no photo measurements.</p>';
   let h = '<table class="kv"><tr><th></th><th>Middle</th><th>Thumb</th></tr>';
   const m = out.fingers.middle, t = out.fingers.thumb, row = (l, a, b) => { h += `<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`; };
@@ -1336,14 +1368,23 @@ function detailsHtml(out) {
   row('Curve source', m.src === 'photo' ? 'End-on photo' : 'Average for age', t.src === 'photo' ? 'End-on photo' : 'Average for age');
   row('Curve height / width', m.k == null ? 'n/a' : m.k.toFixed(3), t.k == null ? 'n/a' : t.k.toFixed(3));
   row('Nail radius', isFinite(m.R) ? f1(m.R) + ' mm' : 'flat', isFinite(t.R) ? f1(t.R) + ' mm' : 'flat');
-  row('Width along the curve', m.arc.toFixed(2) + ' mm', t.arc.toFixed(2) + ' mm');
-  return h + '</table><p class="small">Rules: middle up to 12.0 mm S, up to 13.0 M, up to 14.2 L, outside 11.0 to 14.2 no set fits. Thumb up to 15.0 S, up to 16.0 M, above that L. Widths are rounded to 0.1 mm before the rules are applied.</p>';
+  row('Curve adds', '+' + Math.round((m.model / m.chord - 1) * 100) + '%', '+' + Math.round((t.model / t.chord - 1) * 100) + '%');
+  row('Width along the curve, before calibration', m.model.toFixed(2) + ' mm', t.model.toFixed(2) + ' mm');
+  row('Calibration', '× ' + m.cal.toFixed(2), '× ' + t.cal.toFixed(2));
+  row('Width along the curve, final', m.arc.toFixed(2) + ' mm', t.arc.toFixed(2) + ' mm');
+  h += '</table>';
+  h += `<h2>Check against a tape measure</h2><p class="small">Measure each nail along its curve, from side wall to side wall at the widest point, and type it here. The app sets its calibration from the difference and shows this result again.</p>
+  <div class="field"><label for="${pre}calM">Middle nail by tape, mm</label><input id="${pre}calM" data-cal="middle" type="number" step="0.1" inputmode="decimal"></div>
+  <div class="field"><label for="${pre}calT">Thumb nail by tape, mm</label><input id="${pre}calT" data-cal="thumb" type="number" step="0.1" inputmode="decimal"></div>
+  <button class="btn soft" data-cal-go type="button">Set calibration from these</button>`;
+  if (out.calNote) h += `<div class="note" style="margin-top:12px">${out.calNote}</div>`;
+  return h + '<p class="small" style="margin-top:12px">Rules: middle up to 12.0 mm S, up to 13.0 M, up to 14.2 L, outside 11.0 to 14.2 no set fits. Thumb up to 15.0 S, up to 16.0 M, above that L. Widths are rounded to 0.1 mm before the rules are applied.</p>';
 }
 function showResult(out) {
   const pk = out.pick;
   if (!pk.fit) {
     $('#nofitWhy').textContent = `Your middle nail measures ${f1(pk.mid)} mm along the curve, which is ${pk.why === 'narrow' ? 'narrower' : 'wider'} than our sets cover (11.0 to 14.2 mm).`;
-    ruler($('#rulNo'), 'Middle nail', pk.mid, 10, 15, MID_BANDS); $('#noDetails').innerHTML = detailsHtml(out); $('#contactNote').hidden = true; show('s-nofit'); return;
+    ruler($('#rulNo'), 'Middle nail', pk.mid, 10, 15, MID_BANDS); $('#noDetails').innerHTML = detailsHtml(out, 'n'); bindCal($('#noDetails'), out); $('#s-nofit details.more').open = !!out.calNote; $('#contactNote').hidden = true; show('s-nofit'); return;
   }
   $('#resLetter').textContent = pk.size; $('#resExtra').textContent = pk.same ? '' : `with ${pk.thumbSize} thumbs`;
   const tip = { S: 12, M: 13, L: 14 }[pk.size], ttip = { S: 15, M: 16, L: 17 }[pk.thumbSize];
@@ -1357,7 +1398,7 @@ function showResult(out) {
   ruler($('#rulMid'), 'Middle nail', pk.mid, 10, 15, MID_BANDS); ruler($('#rulThumb'), 'Thumb nail', pk.thumb, 13, 18, TH_BANDS);
   $('#resAdd').textContent = `Add size ${pk.size}${pk.same ? '' : ' with ' + pk.thumbSize + ' thumbs'} to cart`;
   $('#resAdd').onclick = () => { show('s-product'); addToCart(pk.size, pk.same ? null : pk.thumbSize); };
-  $('#resDetails').innerHTML = detailsHtml(out); show('s-result');
+  $('#resDetails').innerHTML = detailsHtml(out, 'r'); bindCal($('#resDetails'), out); $('#s-result details.more').open = !!out.calNote; show('s-result');
 }
 $('#resAgain').addEventListener('click', () => { S.shots = {}; openSetup(); });
 $('#nofitAgain').addEventListener('click', () => { S.shots = {}; openSetup(); });
