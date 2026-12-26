@@ -1,0 +1,1366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find my size: nail sizing test app</title>
+<meta name="claude:search" content="Test app for a press-on nail sizing flow. A shopper picks a coin, takes four photos of one hand (thumb and middle finger from above with a coin, then fingertips and thumb end-on), marks the nail edges, and gets an S, M or L recommendation with a thumb exception. Includes a mock product page, live camera guidance, a size ruler and test tools for the sizing rules.">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBFAFD;--surface:#FFFFFF;--ink:#251B36;--muted:#6B6280;--hair:#E2DCEE;
+  --lav:#8E7CC3;--lav-soft:#EEE9F8;--lav-mid:#CFC4EA;--berry:#B23A6B;--berry-soft:#FCE8EF;
+  --amber:#A8650F;--amber-soft:#FFF4E5;--ok:#178A5E;--ok-soft:#E3F5EC;
+  --btn:#251B36;--btn-ink:#FFFFFF;color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17121F;--surface:#211A2D;--ink:#EEE9F7;--muted:#A99FBD;--hair:#3A2F52;
+  --lav:#A694D8;--lav-soft:#2C2340;--lav-mid:#4A3C6E;--berry:#E07AA3;--berry-soft:#4A2234;
+  --amber:#E0A44C;--amber-soft:#3D2C12;--ok:#4CC596;--ok-soft:#173528;
+  --btn:#EEE9F7;--btn-ink:#17121F;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#17121F;--surface:#211A2D;--ink:#EEE9F7;--muted:#A99FBD;--hair:#3A2F52;
+  --lav:#A694D8;--lav-soft:#2C2340;--lav-mid:#4A3C6E;--berry:#E07AA3;--berry-soft:#4A2234;
+  --amber:#E0A44C;--amber-soft:#3D2C12;--ok:#4CC596;--ok-soft:#173528;
+  --btn:#EEE9F7;--btn-ink:#17121F;color-scheme:dark;}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Familjen Grotesk","Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+  font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
+.shell{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.screen{display:none;flex:1;flex-direction:column;padding:0 20px 28px}
+.screen.on{display:flex}
+.bar{display:flex;align-items:center;justify-content:space-between;height:52px;margin:0 -6px}
+.bar .where{font-size:15px;color:var(--muted);font-weight:500;padding-right:6px}
+.txtbtn{background:none;border:0;padding:8px 6px;font-weight:600;font-size:16px;border-radius:8px}
+h1{font-size:30px;line-height:1.12;margin:10px 0 10px;font-weight:700;letter-spacing:-0.015em}
+h2{font-size:19px;line-height:1.25;margin:26px 0 8px;font-weight:600}
+p{margin:0 0 12px}
+.lead{color:var(--muted);margin-bottom:18px}
+.small{font-size:15px;color:var(--muted)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;padding:12px 18px;
+  border-radius:14px;border:0;background:var(--btn);color:var(--btn-ink);font-weight:600;font-size:18px;text-align:center}
+.btn.second{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.soft{background:var(--lav-soft);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.actions{display:flex;flex-direction:column;gap:10px;margin-top:auto;padding-top:20px}
+.link{background:none;border:0;padding:8px;text-decoration:underline;text-underline-offset:3px;color:var(--muted);font-size:16px;align-self:center}
+.note{background:var(--lav-soft);border-radius:12px;padding:12px 14px;font-size:16px;margin:0 0 12px}
+.note.warn{background:var(--amber-soft);color:var(--ink);border-left:4px solid var(--amber)}
+.note.ok{background:var(--ok-soft)}
+[hidden]{display:none !important}
+
+/* product page */
+.shopbar{display:flex;justify-content:space-between;align-items:center;height:52px;font-weight:600}
+.shopbar .cart{font-weight:500;font-size:15px;color:var(--muted)}
+.hero{background:var(--lav-soft);border-radius:18px;margin:0 0 18px;aspect-ratio:16/10;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.hero svg{width:78%;height:auto;display:block}
+.sizes{display:flex;gap:10px;margin:6px 0 4px}
+.sizes button{flex:1;height:52px;border-radius:12px;border:1.5px solid var(--hair);background:var(--surface);font-weight:600;font-size:18px}
+.sizes button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.rowhead{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
+.rowhead span{font-weight:600}
+details.tools{margin-top:26px;border-top:1px solid var(--hair);padding-top:12px}
+details.tools summary{cursor:pointer;font-weight:600;padding:6px 0}
+.field{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0;font-size:16px}
+.field input[type=number],.field select{width:104px;height:42px;border-radius:10px;border:1.5px solid var(--hair);background:var(--surface);padding:0 10px;font-size:16px}
+.field select{width:170px}
+.field input[type=checkbox]{width:22px;height:22px;accent-color:var(--lav)}
+
+/* setup */
+.q{margin:0 0 22px}
+.q label.t,.q .t{display:block;font-weight:600;margin-bottom:8px}
+.q select{width:100%;height:54px;border-radius:12px;border:1.5px solid var(--hair);background:var(--surface);padding:0 12px;font-size:17px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:50px;border-radius:12px;border:1.5px solid var(--hair);background:var(--surface);font-weight:500;font-size:16px;padding:6px 4px}
+.seg button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg);font-weight:600}
+.q .why{font-size:15px;color:var(--muted);margin:8px 0 0}
+
+.illus{background:var(--surface);border:1px solid var(--hair);border-radius:16px;margin:4px 0 18px;padding:10px;color:var(--ink)}
+.illus svg{display:block;width:100%;height:auto;max-height:230px}
+ol.steps{margin:0 0 6px;padding-left:22px}
+ol.steps li{margin-bottom:8px}
+
+/* camera */
+.cam{position:fixed;inset:0;background:#000;color:#fff;z-index:20;display:none}
+.cam.on{display:block}
+.vp{position:absolute;inset:0;overflow:hidden}
+.vp video{position:absolute;max-width:none}
+.vp canvas{position:absolute;inset:0;width:100%;height:100%}
+.cam::before,.cam::after{content:"";position:absolute;left:0;right:0;pointer-events:none;z-index:1}
+.cam::before{top:0;height:130px;background:linear-gradient(#000a,#0000)}
+.cam::after{bottom:0;height:190px;background:linear-gradient(#0000,#000b)}
+.cam-top{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0}
+.cam-top .txtbtn{color:#fff}
+.cam-title{text-align:center;line-height:1.2;padding-top:6px}
+.cam-title span{display:block;font-size:14px;opacity:.85}
+.cam-title strong{font-size:20px;font-weight:700}
+.cam-bottom{position:absolute;z-index:2;left:0;right:0;bottom:0;text-align:center;
+  padding:0 18px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.cam-msg{display:inline-block;background:#fff;color:#251B36;font-weight:700;font-size:19px;padding:10px 18px;border-radius:12px;margin-bottom:10px;max-width:100%}
+.cam-msg.go{background:#1DB07A;color:#fff}
+.cam-msg.big{font-size:26px;padding:12px 22px}
+.cam-hint{font-size:15px;margin:0 0 6px;opacity:.92}
+.cam-shoot{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;font-size:15px;padding:8px}
+.cam-card{position:absolute;z-index:3;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:456px;margin:0 auto;
+  background:var(--surface);color:var(--ink);border-radius:18px;padding:16px}
+.cam-card h2{margin:0 0 6px;font-size:21px}
+.cam-card p{margin:0 0 12px}
+.cam-card .thumbrow{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.cam-card canvas{position:static;width:84px;height:84px;border-radius:12px;flex:none;background:#000}
+.cam-card .actions{padding-top:0;gap:8px}
+.meter{height:10px;border-radius:5px;background:var(--hair);overflow:hidden;margin:10px 0 12px}
+.meter i{display:block;height:100%;width:0;background:var(--amber);transition:width .2s}
+.meter i.ok{background:var(--ok)}
+.cam.land .cam-card{left:auto;right:12px;width:340px;bottom:12px}
+.cam.land .cam-bottom>div:first-child{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);left:0;right:0;text-align:center}
+.cam.land .cam-msg{margin:0}
+.cam.land .cam-msg.big{font-size:22px;padding:8px 18px}
+.cam.land .cam-hint{font-size:14px;margin:0}
+.cam.land .cam-shoot{padding:4px 8px}
+.cam.land::after{height:110px}
+
+/* marking */
+.stagewrap{position:relative;border-radius:16px;overflow:hidden;background:#111;margin:6px 0 10px}
+#stage{display:block;width:100%;height:min(46vh,400px);touch-action:none;cursor:grab}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:40px;height:40px;border-radius:10px;border:0;background:#fffd;color:#251B36;font-size:22px;font-weight:600;line-height:1}
+.readout{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:16px;margin-bottom:4px}
+.readout b{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+#s-mark h1{font-size:24px;margin-top:2px}
+#s-mark .lead{margin-bottom:10px;font-size:16px}
+#s-mark .seg{margin-bottom:8px}
+#s-mark .seg button{min-height:40px;font-size:15px}
+
+/* result */
+.sizebig{display:flex;align-items:baseline;gap:14px;margin:6px 0 2px}
+.sizebig .letter{font-size:112px;line-height:.9;font-weight:700;letter-spacing:-0.04em;color:var(--berry)}
+.sizebig .extra{font-size:22px;font-weight:600}
+.ruler{margin:14px 0 4px}
+.ruler svg{display:block;width:100%;height:auto}
+.ruler .cap{display:flex;justify-content:space-between;font-size:15px;margin-bottom:2px}
+.ruler .cap b{font-variant-numeric:tabular-nums}
+table.kv{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+table.kv td,table.kv th{padding:6px 4px;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}
+table.kv td:last-child,table.kv th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+details.more{margin-top:16px;border-top:1px solid var(--hair);padding-top:10px}
+details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--hair);border-top-color:var(--lav);animation:sp 0.9s linear infinite;margin:60px auto 20px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}.meter i{transition:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- product page -->
+<section class="screen on" id="s-product">
+  <div class="shopbar"><span>Test shop</span><span class="cart" id="cartCount">Cart: 0</span></div>
+  <div class="hero" aria-hidden="true">
+    <svg viewBox="0 0 300 150">
+      <g stroke="none">
+        <path d="M38 150 C30 100 36 62 52 40 C68 62 74 100 66 150Z" fill="#CFC4EA"/>
+        <path d="M84 150 C74 92 82 44 102 18 C122 44 130 92 120 150Z" fill="#B23A6B"/>
+        <path d="M134 150 C124 86 132 34 152 6 C172 34 180 86 170 150Z" fill="#8E7CC3"/>
+        <path d="M184 150 C174 92 182 44 202 18 C222 44 230 92 220 150Z" fill="#B23A6B"/>
+        <path d="M234 150 C226 104 232 70 248 50 C264 70 270 104 262 150Z" fill="#CFC4EA"/>
+      </g>
+    </svg>
+  </div>
+  <h1>Almond press-on set</h1>
+  <p class="lead">Stand-in product for testing the sizing flow.</p>
+  <div class="rowhead"><span>Size</span><span class="small" id="sizeNote">Not sure? Measure with your phone.</span></div>
+  <div class="sizes" id="sizes">
+    <button type="button" data-size="S" aria-pressed="false">S</button>
+    <button type="button" data-size="M" aria-pressed="false">M</button>
+    <button type="button" data-size="L" aria-pressed="false">L</button>
+  </div>
+  <div class="note ok" id="cartNote" hidden></div>
+  <div class="actions" style="margin-top:14px">
+    <button class="btn" id="findSize" type="button">Find my size</button>
+    <button class="btn second" id="addCart" type="button">Add to cart</button>
+  </div>
+
+  <details class="tools">
+    <summary>Test tools</summary>
+    <h2>Try the sizing rules without photos</h2>
+    <p class="small">Type widths measured along the curve of the nail.</p>
+    <div class="field"><label for="tMid">Middle nail, mm</label><input id="tMid" type="number" step="0.1" value="12.4" inputmode="decimal"></div>
+    <div class="field"><label for="tThumb">Thumb nail, mm</label><input id="tThumb" type="number" step="0.1" value="15.6" inputmode="decimal"></div>
+    <button class="btn soft" id="tRun" type="button">Show the recommendation</button>
+    <h2>Assumptions</h2>
+    <div class="field"><label for="setCountry">Shop country (sets the default coin)</label>
+      <select id="setCountry"></select></div>
+    <div class="field"><label for="setCorr">Correct for the nail sitting higher than the coin</label><input id="setCorr" type="checkbox" checked></div>
+    <div class="field"><label for="setHF">Nail edge height, fingers, mm</label><input id="setHF" type="number" step="0.5" value="7.5"></div>
+    <div class="field"><label for="setHT">Nail edge height, thumb, mm</label><input id="setHT" type="number" step="0.5" value="9.5"></div>
+    <div class="field"><label for="setFov">Camera field of view, long side, degrees</label><input id="setFov" type="number" step="1" value="66"></div>
+    <div class="field"><label for="setTO">End-on photo time limit, seconds</label><input id="setTO" type="number" step="1" value="20"></div>
+  </details>
+</section>
+
+<!-- setup -->
+<section class="screen" id="s-setup">
+  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Set up</span></header>
+  <h1>Three quick questions</h1>
+  <div class="q">
+    <label class="t" for="coinSel">Which coin do you have?</label>
+    <select id="coinSel"></select>
+    <p class="why">The coin tells us how big your nail is in the photo.</p>
+  </div>
+  <div class="q">
+    <span class="t" id="ageLbl">Your age</span>
+    <div class="seg" id="ageSeg" role="group" aria-labelledby="ageLbl">
+      <button type="button" data-v="u30" aria-pressed="false">Under 30</button>
+      <button type="button" data-v="30-49" aria-pressed="true">30 to 49</button>
+      <button type="button" data-v="50+" aria-pressed="false">50 or over</button>
+    </div>
+    <p class="why">Nails get flatter with age. We only use this if a photo can’t show your nail’s curve.</p>
+  </div>
+  <div class="q">
+    <span class="t" id="handLbl">Which hand do you use most?</span>
+    <div class="seg" id="handSeg" role="group" aria-labelledby="handLbl">
+      <button type="button" data-v="right" aria-pressed="true">Right</button>
+      <button type="button" data-v="left" aria-pressed="false">Left</button>
+    </div>
+    <p class="why" id="handWhy"></p>
+  </div>
+  <div class="actions"><button class="btn" id="setupGo" type="button">Continue</button></div>
+</section>
+
+<!-- camera permission -->
+<section class="screen" id="s-allow">
+  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Camera</span></header>
+  <h1>Allow your camera</h1>
+  <p class="lead">We check the light, then take four photos of your <span data-hand></span> hand. In this test version the photos never leave your browser.</p>
+  <div class="illus" id="allowIllus"></div>
+  <div class="note warn" id="allowFail" hidden>Live camera isn’t available in this window. You can still test with your phone’s camera app or saved photos. On-screen guidance and automatic capture are off in that mode.</div>
+  <div class="actions">
+    <button class="btn" id="allowGo" type="button">Allow camera</button>
+    <button class="btn second" id="photoGo" type="button">Use photos instead</button>
+  </div>
+</section>
+
+<!-- prop the phone -->
+<section class="screen" id="s-prop">
+  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Photos 3 and 4</span></header>
+  <h1>Prop the phone up, screen facing you</h1>
+  <div class="illus" id="propIllus"></div>
+  <ol class="steps">
+    <li>Lean the phone sideways against a mug.</li>
+    <li>Lay your <span data-hand></span> hand flat, fingertips 25 to 30 cm from the phone.</li>
+    <li>Watch the screen. Both photos are taken for you. No coin needed.</li>
+  </ol>
+  <p class="small">If the picture doesn’t turn with the phone, switch off rotation lock first.</p>
+  <div class="actions"><button class="btn" id="propGo" type="button">Start the selfie camera</button></div>
+</section>
+
+<!-- photo mode: one screen per photo -->
+<section class="screen" id="s-shot">
+  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where" id="shotWhere"></span></header>
+  <h1 id="shotTitle"></h1>
+  <div class="illus" id="shotIllus"></div>
+  <p id="shotText"></p>
+  <div class="actions">
+    <button class="btn" id="shotPick" type="button">Take or choose a photo</button>
+    <button class="link" id="shotSkip" type="button" hidden>Skip and use an average curve</button>
+  </div>
+  <input type="file" id="fileIn" accept="image/*" hidden>
+</section>
+
+<!-- marking -->
+<section class="screen" id="s-mark">
+  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where" id="mkWhere"></span></header>
+  <h1 id="mkTitle"></h1>
+  <p class="lead" id="mkText"></p>
+  <div class="seg" id="mkSeg" role="group" aria-label="What to adjust">
+    <button type="button" data-m="nail" aria-pressed="true">Nail</button>
+    <button type="button" data-m="coin" aria-pressed="false">Coin</button>
+  </div>
+  <div class="stagewrap">
+    <canvas id="stage" aria-label="Photo with draggable markers"></canvas>
+    <div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button></div>
+  </div>
+  <div class="readout"><span id="mkLabel"></span><b id="mkValue"></b></div>
+  <div class="note warn" id="mkWarn" hidden></div>
+  <div class="actions">
+    <button class="btn" id="mkNext" type="button"></button>
+    <button class="btn second" id="mkRetake" type="button">Retake this photo</button>
+    <button class="link" id="mkDefault" type="button" hidden>Can’t see the nail: use an average curve</button>
+  </div>
+</section>
+
+<!-- calculating -->
+<section class="screen" id="s-calc">
+  <div class="spin" aria-hidden="true"></div>
+  <p style="text-align:center" role="status">Working out your size</p>
+</section>
+
+<!-- result -->
+<section class="screen" id="s-result">
+  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Your size</span></header>
+  <p class="small" style="margin-top:8px">We recommend</p>
+  <div class="sizebig"><span class="letter" id="resLetter"></span><span class="extra" id="resExtra"></span></div>
+  <p id="resWhy"></p>
+  <div class="note warn" id="resConf" hidden></div>
+  <div class="ruler" id="rulMid"></div>
+  <div class="ruler" id="rulThumb"></div>
+  <div class="actions">
+    <button class="btn" id="resAdd" type="button"></button>
+    <button class="btn second" id="resAgain" type="button">Scan again</button>
+  </div>
+  <details class="more"><summary>Measurement details</summary><div id="resDetails"></div></details>
+</section>
+
+<!-- no fit -->
+<section class="screen" id="s-nofit">
+  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Your size</span></header>
+  <h1>No set fits your nails yet</h1>
+  <p id="nofitWhy"></p>
+  <div class="ruler" id="rulNo"></div>
+  <h2>Size guide</h2>
+  <table class="kv"><tr><th>Set</th><th>Middle tip</th><th>Thumb tip</th></tr>
+    <tr><td>S</td><td>12 mm</td><td>15 mm</td></tr><tr><td>M</td><td>13 mm</td><td>16 mm</td></tr><tr><td>L</td><td>14 mm</td><td>17 mm</td></tr></table>
+  <p class="small">Widths are measured along the curve of the tip.</p>
+  <div class="note" id="contactNote" hidden>In your store this button opens your contact form.</div>
+  <div class="actions">
+    <button class="btn" id="contactBtn" type="button">Contact us</button>
+    <button class="btn second" id="nofitAgain" type="button">Scan again</button>
+  </div>
+  <details class="more"><summary>Measurement details</summary><div id="noDetails"></div></details>
+</section>
+</div>
+
+<!-- live camera -->
+<section class="cam" id="s-cam" aria-label="Camera">
+  <div class="vp" id="vp"><video id="video" playsinline muted autoplay></video><canvas id="ov"></canvas></div>
+  <div class="cam-top">
+    <button class="txtbtn" id="camClose" type="button">Close</button>
+    <div class="cam-title"><span id="camStep"></span><strong id="camName"></strong></div>
+    <span style="width:56px"></span>
+  </div>
+  <div class="cam-bottom" id="camBottom">
+    <div><span class="cam-msg" id="camMsg" role="status" aria-live="polite"></span></div>
+    <p class="cam-hint" id="camHint"></p>
+    <button class="cam-shoot" id="camShoot" type="button">Take the photo now</button>
+  </div>
+  <div class="cam-card" id="lightCard" hidden>
+    <h2>Check the light</h2>
+    <p id="lightText">Point your camera at the table where you’ll scan.</p>
+    <div class="meter"><i id="lightBar"></i></div>
+    <div class="actions">
+      <button class="btn" id="lightGo" type="button" disabled>Continue</button>
+      <button class="link" id="lightSkip" type="button">Continue anyway</button>
+    </div>
+  </div>
+  <div class="cam-card" id="doneCard" hidden>
+    <div class="thumbrow"><canvas id="doneThumb" width="168" height="168"></canvas><div><h2 id="doneTitle"></h2><p id="doneText" style="margin:0"></p></div></div>
+    <div class="actions">
+      <button class="btn" id="doneNext" type="button"></button>
+      <button class="btn second" id="doneRetake" type="button">Retake</button>
+    </div>
+  </div>
+</section>
+
+<script id="vision">
+/* Pure image and geometry maths. No DOM access, so it can be tested on its own. */
+const V = (() => {
+  function toGray(d, n) {
+    const g = new Float32Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+    return g;
+  }
+
+  /* Gradient Hough transform for one circle inside roi. Returns {x,y,r,score,outer} or null. */
+  function houghCircle(g, w, h, roi, rMin, rMax) {
+    const x0 = Math.max(1, Math.floor(roi.x0)), y0 = Math.max(1, Math.floor(roi.y0));
+    const x1 = Math.min(w - 1, Math.ceil(roi.x1)), y1 = Math.min(h - 1, Math.ceil(roi.y1));
+    const rw = x1 - x0, rh = y1 - y0;
+    if (rw < 12 || rh < 12) return null;
+    rMin = Math.max(4, Math.floor(rMin)); rMax = Math.max(rMin + 2, Math.ceil(rMax));
+    const n = rw * rh, gx = new Float32Array(n), gy = new Float32Array(n), mg = new Float32Array(n);
+    let mx = 0;
+    for (let y = 0; y < rh; y++) {
+      const row = (y + y0) * w;
+      for (let x = 0; x < rw; x++) {
+        const i = row + x + x0;
+        const a = g[i - w - 1], b = g[i - w], c = g[i - w + 1], d = g[i - 1], f = g[i + 1], p = g[i + w - 1], q = g[i + w], r = g[i + w + 1];
+        const sx = (c + 2 * f + r) - (a + 2 * d + p), sy = (p + 2 * q + r) - (a + 2 * b + c);
+        const m = Math.hypot(sx, sy), k = y * rw + x;
+        gx[k] = sx; gy[k] = sy; mg[k] = m; if (m > mx) mx = m;
+      }
+    }
+    if (mx < 40) return null;
+    const hist = new Uint32Array(256), sc = 255 / mx;
+    for (let k = 0; k < n; k++) hist[(mg[k] * sc) | 0]++;
+    let cum = 0, tb = 255; const target = n * 0.12;
+    for (let b = 255; b >= 0; b--) { cum += hist[b]; if (cum >= target) { tb = b; break; } }
+    const thr = Math.max(tb / sc, 0.12 * mx, 28);
+    const ex = [], ey = [], ux = [], uy = [];
+    for (let k = 0; k < n; k++) if (mg[k] >= thr) { ex.push(k % rw); ey.push((k / rw) | 0); ux.push(gx[k] / mg[k]); uy.push(gy[k] / mg[k]); }
+    const ne = ex.length;
+    if (ne < 20) return null;
+    const acc = new Float32Array(n), step = (rMax - rMin) > 24 ? 2 : 1;
+    for (let e = 0; e < ne; e++) {
+      for (let r = rMin; r <= rMax; r += step) {
+        for (let s = -1; s <= 1; s += 2) {
+          const cx = Math.round(ex[e] + s * ux[e] * r), cy = Math.round(ey[e] + s * uy[e] * r);
+          if (cx >= 0 && cx < rw && cy >= 0 && cy < rh) acc[cy * rw + cx] += 1;
+        }
+      }
+    }
+    const sm = new Float32Array(n);
+    for (let y = 1; y < rh - 1; y++) for (let x = 1; x < rw - 1; x++) {
+      const k = y * rw + x;
+      sm[k] = acc[k - rw - 1] + acc[k - rw] + acc[k - rw + 1] + acc[k - 1] + acc[k] + acc[k + 1] + acc[k + rw - 1] + acc[k + rw] + acc[k + rw + 1];
+    }
+    const peaks = [], supR = Math.max(3, Math.round(rMin * 0.5));
+    for (let t = 0; t < 4; t++) {
+      let bv = 0, bk = -1;
+      for (let k = 0; k < n; k++) if (sm[k] > bv) { bv = sm[k]; bk = k; }
+      if (bk < 0) break;
+      const px = bk % rw, py = (bk / rw) | 0; peaks.push({ x: px, y: py });
+      for (let y = Math.max(0, py - supR); y <= Math.min(rh - 1, py + supR); y++)
+        for (let x = Math.max(0, px - supR); x <= Math.min(rw - 1, px + supR); x++) sm[y * rw + x] = 0;
+    }
+    let best = null; const maxD = Math.ceil(rMax * 1.8) + 3;
+    for (const pk of peaks) {
+      const rhs = new Float32Array(maxD + 3);
+      for (let e = 0; e < ne; e++) {
+        const dx = ex[e] - pk.x, dy = ey[e] - pk.y, d = Math.hypot(dx, dy);
+        if (d < rMin - 2 || d > maxD) continue;
+        if (Math.abs(dx * ux[e] + dy * uy[e]) / d < 0.9) continue;
+        rhs[Math.round(d)]++;
+      }
+      const sup = r => (rhs[r - 1] + rhs[r] + rhs[r + 1]) / (2 * Math.PI * r);
+      let br = 0, bs = 0;
+      for (let r = rMin; r <= rMax; r++) { const s = sup(r); if (s > bs) { bs = s; br = r; } }
+      if (!br) continue;
+      /* Two-metal coins (1 and 2 euro) have a strong inner ring. Prefer a concentric outer edge when one exists. */
+      let or = 0, os = 0;
+      for (let r = Math.ceil(br * 1.22); r <= Math.min(maxD - 1, Math.floor(br * 1.75)); r++) { const s = sup(r); if (s > os) { os = s; or = r; } }
+      let r = br, outer = false;
+      if (or && os >= Math.max(0.45 * bs, 0.4)) { r = or; outer = true; }
+      if (!best || bs > best.score) best = { x: pk.x + x0, y: pk.y + y0, r, score: bs, outer };
+    }
+    return best;
+  }
+
+  function fitCircle(pts) {
+    const n = pts.length; if (n < 3) return null;
+    let sx = 0, sy = 0; for (const p of pts) { sx += p[0]; sy += p[1]; }
+    const mx = sx / n, my = sy / n;
+    let suu = 0, suv = 0, svv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
+    for (const p of pts) {
+      const u = p[0] - mx, v = p[1] - my;
+      suu += u * u; suv += u * v; svv += v * v; suuu += u * u * u; svvv += v * v * v; suvv += u * v * v; svuu += v * u * u;
+    }
+    const det = suu * svv - suv * suv; if (Math.abs(det) < 1e-9) return null;
+    const a = 0.5 * (suuu + suvv), b = 0.5 * (svvv + svuu);
+    const uc = (a * svv - b * suv) / det, vc = (b * suu - a * suv) / det;
+    return { x: uc + mx, y: vc + my, r: Math.sqrt(uc * uc + vc * vc + (suu + svv) / n) };
+  }
+
+  /* Sub-pixel refinement: find the outermost strong edge along 96 rays, then least-squares fit with outlier rejection. */
+  function refineCircle(g, w, h, c) {
+    const samp = (x, y) => {
+      if (x < 0) x = 0; else if (x > w - 1.001) x = w - 1.001;
+      if (y < 0) y = 0; else if (y > h - 1.001) y = h - 1.001;
+      const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, i = yi * w + xi;
+      return g[i] * (1 - fx) * (1 - fy) + g[i + 1] * fx * (1 - fy) + g[i + w] * (1 - fx) * fy + g[i + w + 1] * fx * fy;
+    };
+    const N = 96, pts = [], lo = c.r * 0.84, hi = c.r * 1.16, dt = Math.max(0.5, c.r / 120);
+    const m = Math.floor((hi - lo) / dt) + 1, prof = new Float32Array(m);
+    for (let i = 0; i < N; i++) {
+      const a = i / N * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+      let bd = 0;
+      for (let j = 0; j < m; j++) {
+        const t = lo + j * dt; let v1 = 0, v0 = 0;
+        for (let o = -1.5; o <= 1.5; o += 1.5) {
+          const ox = -sa * o, oy = ca * o;
+          v1 += samp(c.x + ca * (t + 1.5) + ox, c.y + sa * (t + 1.5) + oy);
+          v0 += samp(c.x + ca * (t - 1.5) + ox, c.y + sa * (t - 1.5) + oy);
+        }
+        prof[j] = Math.abs(v1 - v0) / 3; if (prof[j] > bd) bd = prof[j];
+      }
+      if (bd < 8) continue;
+      let pick = -1;
+      for (let j = m - 2; j >= 1; j--) if (prof[j] >= 0.7 * bd && prof[j] >= prof[j - 1] && prof[j] >= prof[j + 1]) { pick = j; break; }
+      if (pick < 0) continue;
+      const den = prof[pick - 1] - 2 * prof[pick] + prof[pick + 1];
+      const off = den < -1e-6 ? 0.5 * (prof[pick - 1] - prof[pick + 1]) / den : 0;
+      const t = lo + (pick + Math.max(-0.5, Math.min(0.5, off))) * dt;
+      pts.push([c.x + ca * t, c.y + sa * t]);
+    }
+    if (pts.length < N * 0.4) return null;
+    let f = fitCircle(pts); if (!f) return null;
+    let used = pts.length;
+    for (let it = 0; it < 3; it++) {
+      const tol = Math.max(1.2, f.r * 0.02);
+      const keep = pts.filter(p => Math.abs(Math.hypot(p[0] - f.x, p[1] - f.y) - f.r) <= tol);
+      if (keep.length < N * 0.3) break;
+      const f2 = fitCircle(keep); if (!f2) break; f = f2; used = keep.length;
+    }
+    if (Math.abs(f.r - c.r) > c.r * 0.2 || Math.hypot(f.x - c.x, f.y - c.y) > c.r * 0.25) return null;
+    f.quality = used / N; return f;
+  }
+
+  function lightMetrics(d, w, h) {
+    const sums = new Float64Array(16), cnt = new Uint32Array(16);
+    let clipped = 0, total = 0, sum = 0;
+    for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+      const i = (y * w + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+      const v = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const bi = Math.min(3, (y * 4 / h) | 0) * 4 + Math.min(3, (x * 4 / w) | 0);
+      sums[bi] += v; cnt[bi]++; sum += v; total++; if (mn >= 240) clipped++;
+    }
+    const mean = sum / total; let lo = 255, hi = 0;
+    for (let i = 0; i < 16; i++) { const m = sums[i] / Math.max(1, cnt[i]); if (m < lo) lo = m; if (m > hi) hi = m; }
+    return { mean, even: (hi - lo) / Math.max(1, mean), glare: clipped / total };
+  }
+  function lightVerdict(m) {
+    if (m.mean < 95) return { ok: false, msg: 'Too dark. Move to a brighter spot.' };
+    if (m.glare > 0.05) return { ok: false, msg: 'Hard glare. Turn away from the lamp or window.' };
+    if (m.even > 0.75) return { ok: false, msg: 'Uneven light. Move away from hard shadows.' };
+    return { ok: true, msg: 'The light looks good.' };
+  }
+
+  function lapVar(g, w, h) {
+    let s = 0, s2 = 0, n = 0;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w]; s += l; s2 += l * l; n++;
+    }
+    const m = s / n; return s2 / n - m * m;
+  }
+
+  function isSkin(r, g, b) {
+    const y = 0.299 * r + 0.587 * g + 0.114 * b, cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+    return y > 45 && cb >= 77 && cb <= 135 && cr >= 132 && cr <= 180;
+  }
+  function regionStats(d, w, h, x0, y0, x1, y1) {
+    x0 = Math.max(0, Math.round(x0)); y0 = Math.max(0, Math.round(y0)); x1 = Math.min(w, Math.round(x1)); y1 = Math.min(h, Math.round(y1));
+    let r = 0, g = 0, b = 0, sk = 0, n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * w + x) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; if (isSkin(d[i], d[i + 1], d[i + 2])) sk++; n++;
+    }
+    if (!n) return { r: 0, g: 0, b: 0, skin: 0, n: 0 };
+    return { r: r / n, g: g / n, b: b / n, skin: sk / n, n };
+  }
+  function colourDist(a, b) { return Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b); }
+  function meanAbsDiff(a, b, w, h, x0, y0, x1, y1) {
+    x0 = Math.max(0, Math.round(x0)); y0 = Math.max(0, Math.round(y0)); x1 = Math.min(w, Math.round(x1)); y1 = Math.min(h, Math.round(y1));
+    let s = 0, n = 0;
+    for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const i = y * w + x; s += Math.abs(a[i] - b[i]); n++; }
+    return n ? s / n : 0;
+  }
+
+  /* Curve seen end-on: sagitta over chord gives the half angle of a circular arc, and arc length over chord. */
+  function curveFromMarks(L, A, R) {
+    const cx = R.x - L.x, cy = R.y - L.y, c = Math.hypot(cx, cy);
+    if (c < 1e-6) return null;
+    const sag = Math.abs(cx * (A.y - L.y) - cy * (A.x - L.x)) / c;
+    const k = Math.min(0.5, sag / c), alpha = 2 * Math.atan(2 * k);
+    return { k, alpha, factor: alpha < 1e-4 ? 1 : alpha / Math.sin(alpha) };
+  }
+  function arcFromRadius(chord, R) { return 2 * R * Math.asin(Math.min(1, chord / (2 * R))); }
+  function circleFrom3(a, b, c) {
+    const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    if (Math.abs(d) < 1e-9) return null;
+    const a2 = a.x * a.x + a.y * a.y, b2 = b.x * b.x + b.y * b.y, c2 = c.x * c.x + c.y * c.y;
+    const x = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d, y = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
+    return { x, y, r: Math.hypot(a.x - x, a.y - y) };
+  }
+
+  /* Size rules from the flow chart. Tips: middle 12, 13, 14 mm. Thumb 15, 16, 17 mm. */
+  const RULES = { mid: { min: 11.0, max: 14.2, cuts: [12, 13] }, thumb: { min: 14.0, max: 17.2, cuts: [15, 16] } };
+  const r1 = v => Math.round(v * 10) / 10;
+  function pickSize(mid, thumb) {
+    mid = r1(mid); thumb = r1(thumb);
+    if (mid < RULES.mid.min) return { fit: false, why: 'narrow', mid, thumb };
+    if (mid > RULES.mid.max) return { fit: false, why: 'wide', mid, thumb };
+    const names = ['S', 'M', 'L'];
+    const si = mid <= RULES.mid.cuts[0] ? 0 : mid <= RULES.mid.cuts[1] ? 1 : 2;
+    const ti = thumb <= RULES.thumb.cuts[0] ? 0 : thumb <= RULES.thumb.cuts[1] ? 1 : 2;
+    return { fit: true, size: names[si], thumbSize: names[ti], same: si === ti, mid, thumb,
+      thumbFlag: thumb < RULES.thumb.min ? 'narrow' : thumb > RULES.thumb.max ? 'wide' : null };
+  }
+  return { toGray, houghCircle, fitCircle, refineCircle, lightMetrics, lightVerdict, lapVar, isSkin, regionStats, colourDist, meanAbsDiff, curveFromMarks, arcFromRadius, circleFrom3, pickSize, RULES, r1 };
+})();
+</script>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const f1 = v => (Math.round(v * 10) / 10).toFixed(1);
+
+/* ---------- data ---------- */
+const COINS = [
+  { id: 'sek5', g: 'Sweden', name: '5 kronor', d: 23.75 }, { id: 'sek10', g: 'Sweden', name: '10 kronor', d: 20.5 },
+  { id: 'sek2', g: 'Sweden', name: '2 kronor', d: 22.5 }, { id: 'sek1', g: 'Sweden', name: '1 krona', d: 19.5 },
+  { id: 'eur1', g: 'Euro area', name: '1 euro', d: 23.25 }, { id: 'eur2', g: 'Euro area', name: '2 euro', d: 25.75 },
+  { id: 'eur50', g: 'Euro area', name: '50 cent', d: 24.25 }, { id: 'eur20', g: 'Euro area', name: '20 cent', d: 22.25 },
+  { id: 'eur10', g: 'Euro area', name: '10 cent', d: 19.75 },
+  { id: 'nok20', g: 'Norway', name: '20 kroner', d: 27.5 }, { id: 'nok10', g: 'Norway', name: '10 kroner', d: 24 },
+  { id: 'dkk20', g: 'Denmark', name: '20 kroner', d: 27 }, { id: 'dkk10', g: 'Denmark', name: '10 kroner', d: 23.35 },
+  { id: 'gbp2', g: 'United Kingdom', name: '2 pounds', d: 28.4 }, { id: 'gbp10p', g: 'United Kingdom', name: '10 pence', d: 24.5 },
+  { id: 'gbp2p', g: 'United Kingdom', name: '2 pence', d: 25.9 },
+  { id: 'chf2', g: 'Switzerland', name: '2 francs', d: 27.4 }, { id: 'chf1', g: 'Switzerland', name: '1 franc', d: 23.2 },
+  { id: 'pln5', g: 'Poland', name: '5 złotych', d: 24 }, { id: 'pln1', g: 'Poland', name: '1 złoty', d: 23 },
+  { id: 'usq', g: 'United States', name: 'Quarter', d: 24.26 }, { id: 'usn', g: 'United States', name: 'Nickel', d: 21.21 },
+  { id: 'usp', g: 'United States', name: 'Penny', d: 19.05 }, { id: 'usd', g: 'United States', name: 'Dime', d: 17.91 },
+  { id: 'cadq', g: 'Canada', name: 'Quarter', d: 23.88 }
+];
+const COUNTRY_COIN = { 'Sweden': 'sek5', 'Euro area': 'eur1', 'Norway': 'nok10', 'Denmark': 'dkk10', 'United Kingdom': 'gbp10p', 'Switzerland': 'chf1', 'Poland': 'pln5', 'United States': 'usq', 'Canada': 'cadq' };
+const coinById = id => COINS.find(c => c.id === id) || COINS[0];
+/* Default nail radius in mm (Jung et al. 2015, women) and placeholder age factors. Replace with calibration data. */
+const DEF_R = { thumb: 9.6, middle: 7.3 };
+const AGE_F = { 'u30': 0.95, '30-49': 1.0, '50+': 1.08 };
+const PHOTOS = [
+  { id: 'thumbTop', finger: 'thumb', view: 'top', name: 'Thumb from above', hint: 'Coin just above the nail, thumb flat on the table.' },
+  { id: 'middleTop', finger: 'middle', view: 'top', name: 'Middle finger from above', hint: 'Coin just above the nail, other fingers out of frame.' },
+  { id: 'fingersEnd', finger: 'middle', view: 'end', name: 'Four fingers end-on', hint: 'Hand flat, fingers slightly spread, tips toward the screen.' },
+  { id: 'thumbEnd', finger: 'thumb', view: 'end', name: 'Thumb end-on', hint: 'Thumb resting on the table, tip toward the screen.' }
+];
+const OKC = '#2EE6A0';
+
+/* ---------- state ---------- */
+const S = {
+  country: 'Sweden', coinId: 'sek5', age: '30-49', dominant: 'right', mode: 'live',
+  shots: {}, variant: null, cart: 0, retake: null, markIdx: 0,
+  set: { corr: true, hF: 7.5, hT: 9.5, hCoin: 2, fov: 66, timeout: 20 }
+};
+try {
+  const saved = JSON.parse(localStorage.getItem('nailsize-setup') || 'null');
+  if (saved) { ['country', 'coinId', 'age', 'dominant'].forEach(k => { if (saved[k]) S[k] = saved[k]; }); }
+} catch (e) { /* storage can be empty or blocked */ }
+const saveSetup = () => { try { localStorage.setItem('nailsize-setup', JSON.stringify({ country: S.country, coinId: S.coinId, age: S.age, dominant: S.dominant })); } catch (e) { } };
+const scanHand = () => S.dominant === 'right' ? 'left' : 'right';
+
+/* ---------- navigation ---------- */
+function show(id) {
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  $('#s-cam').classList.remove('on');
+  $$('[data-hand]').forEach(e => e.textContent = scanHand());
+  window.scrollTo(0, 0);
+}
+function closeFlow() { camStop(); show('s-product'); }
+$$('[data-close]').forEach(b => b.addEventListener('click', closeFlow));
+
+/* ---------- illustrations ---------- */
+const ILL = {
+  top: f => `<svg viewBox="0 0 300 200" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="150" cy="52" r="34"/><circle cx="150" cy="52" r="24" stroke-width="1.4" opacity=".5"/>
+    <path d="M${f === 'thumb' ? 118 : 124} 200 V${f === 'thumb' ? 128 : 124} a${f === 'thumb' ? 32 : 26} ${f === 'thumb' ? 32 : 26} 0 0 1 ${f === 'thumb' ? 64 : 52} 0 V200"/>
+    <path d="M${f === 'thumb' ? 128 : 132} 150 v-18 a${f === 'thumb' ? 22 : 18} 20 0 0 1 ${f === 'thumb' ? 44 : 36} 0 v18 q-${f === 'thumb' ? 22 : 18} 8 -${f === 'thumb' ? 44 : 36} 0z" stroke="#8E7CC3"/>
+    <path d="M40 30 v150 M34 30 h12 M34 180 h12 M36 55 h8 M36 80 h8 M36 105 h8 M36 130 h8 M36 155 h8" stroke-width="1.4" opacity=".55"/></svg>`,
+  prop: () => `<svg viewBox="0 0 300 176" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M10 140 H290"/>
+    <path d="M222 140 V84 h44 v56"/><path d="M266 98 h10 a10 10 0 0 1 0 28 h-10"/>
+    <path d="M198 140 L214 86 l7 2 L205 142z" stroke="#8E7CC3"/>
+    <path d="M18 140 c2-16 22-22 54-22 h34 c12 0 16 8 16 13 c0 6-5 9-12 9z"/>
+    <path d="M110 128 h9" stroke="#8E7CC3"/>
+    <path d="M126 152 H194 M126 147 v10 M194 147 v10" stroke-width="1.6"/>
+    <text x="160" y="169" text-anchor="middle" font-size="12" fill="currentColor" stroke="none" font-family="inherit">25 to 30 cm</text></svg>`,
+  end: n => {
+    let s = `<svg viewBox="0 0 300 170" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 132 H290"/>`;
+    const xs = n === 4 ? [52, 108, 164, 220] : [128];
+    const w = n === 4 ? 44 : 58;
+    xs.forEach(x => {
+      s += `<path d="M${x} 132 v-${w * 0.42} a${w / 2} ${w * 0.48} 0 0 1 ${w} 0 v${w * 0.42}"/>`;
+      s += `<path d="M${x + 5} ${132 - w * 0.5} a${w / 2 - 5} ${w * 0.34} 0 0 1 ${w - 10} 0" stroke="#8E7CC3" stroke-width="3.4"/>`;
+    });
+    return s + `</svg>`;
+  }
+};
+
+/* ---------- product page ---------- */
+function renderSizes() {
+  $$('#sizes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === S.variant)));
+  $('#cartCount').textContent = 'Cart: ' + S.cart;
+}
+$$('#sizes button').forEach(b => b.addEventListener('click', () => { S.variant = b.dataset.size; S.thumbNote = null; renderSizes(); }));
+$('#addCart').addEventListener('click', () => {
+  if (!S.variant) { $('#cartNote').hidden = false; $('#cartNote').className = 'note warn'; $('#cartNote').textContent = 'Choose a size first, or tap “Find my size”.'; return; }
+  addToCart(S.variant, S.thumbNote);
+});
+function addToCart(size, thumb) {
+  S.variant = size; S.thumbNote = thumb || null; S.cart += 1; renderSizes();
+  const n = $('#cartNote'); n.hidden = false; n.className = 'note ok';
+  n.textContent = 'Added to cart: Almond press-on set, size ' + size + (thumb ? ', with ' + thumb + ' thumbs' : '') + '.';
+}
+$('#findSize').addEventListener('click', () => { S.shots = {}; S.retake = null; openSetup(); });
+
+/* test tools */
+const countries = [...new Set(COINS.map(c => c.g))];
+$('#setCountry').innerHTML = countries.map(c => `<option>${c}</option>`).join('');
+$('#setCountry').value = S.country;
+$('#setCountry').addEventListener('change', e => { S.country = e.target.value; S.coinId = COUNTRY_COIN[S.country]; saveSetup(); });
+function readSettings() {
+  S.set.corr = $('#setCorr').checked;
+  S.set.hF = clamp(parseFloat($('#setHF').value) || 7.5, 0, 20);
+  S.set.hT = clamp(parseFloat($('#setHT').value) || 9.5, 0, 25);
+  S.set.fov = clamp(parseFloat($('#setFov').value) || 66, 30, 110);
+  S.set.timeout = clamp(parseFloat($('#setTO').value) || 20, 5, 120);
+}
+$('#tRun').addEventListener('click', () => {
+  const m = parseFloat($('#tMid').value), t = parseFloat($('#tThumb').value);
+  if (!isFinite(m) || !isFinite(t)) return;
+  showResult({ manual: true, fingers: { middle: { arc: m }, thumb: { arc: t } }, pick: V.pickSize(m, t), lowConf: [] });
+});
+
+/* ---------- setup ---------- */
+function openSetup() {
+  readSettings();
+  const sel = $('#coinSel'); sel.innerHTML = '';
+  const order = [S.country, ...countries.filter(c => c !== S.country)];
+  order.forEach(gname => {
+    const og = document.createElement('optgroup'); og.label = gname;
+    COINS.filter(c => c.g === gname).forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.name} (${c.d} mm)`; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+  sel.value = S.coinId;
+  segSet('#ageSeg', S.age); segSet('#handSeg', S.dominant); handWhy();
+  show('s-setup');
+}
+function segSet(q, v) { $$(q + ' button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); }
+function handWhy() { $('#handWhy').textContent = `We’ll scan your ${scanHand()} hand, so the phone stays in your ${S.dominant} hand.`; }
+$('#coinSel').addEventListener('change', e => { S.coinId = e.target.value; });
+$$('#ageSeg button').forEach(b => b.addEventListener('click', () => { S.age = b.dataset.v; segSet('#ageSeg', S.age); }));
+$$('#handSeg button').forEach(b => b.addEventListener('click', () => { S.dominant = b.dataset.v; segSet('#handSeg', S.dominant); handWhy(); }));
+$('#setupGo').addEventListener('click', () => {
+  saveSetup(); $('#allowIllus').innerHTML = ILL.top('thumb'); $('#allowFail').hidden = true;
+  $('#allowGo').hidden = false; $('#photoGo').className = 'btn second'; show('s-allow');
+});
+
+/* ---------- camera plumbing ---------- */
+const video = $('#video'), vp = $('#vp'), ov = $('#ov'), octx = ov.getContext('2d');
+const ac = document.createElement('canvas'), actx = ac.getContext('2d', { willReadFrequently: true });
+const sc = document.createElement('canvas'), sctx = sc.getContext('2d', { willReadFrequently: true });
+const cam = { stream: null, mirrored: false, zoom: 1, focus: { x: .5, y: .5 }, crop: null };
+let CS = null, loopT = null, rafId = null, tiltDeg = null, wake = null;
+
+async function camStart(facing) {
+  camStop(true);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no camera api');
+  const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+  cam.stream = st; video.srcObject = st;
+  $('#s-cam').classList.add('on');
+  try { await video.play(); } catch (e) { }
+  if (!video.videoWidth) await new Promise(res => video.addEventListener('loadedmetadata', res, { once: true }));
+  try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) { }
+}
+function camStop(keepScreen) {
+  clearTimeout(loopT); loopT = null; cancelAnimationFrame(rafId); rafId = null; CS = null;
+  if (cam.stream) { cam.stream.getTracks().forEach(t => t.stop()); cam.stream = null; }
+  video.srcObject = null;
+  if (wake) { try { wake.release(); } catch (e) { } wake = null; }
+  if (!keepScreen) $('#s-cam').classList.remove('on');
+}
+function layoutVideo() {
+  const W = vp.clientWidth, H = vp.clientHeight, vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !W) return;
+  const s = Math.max(W / vw, H / vh) * cam.zoom, cw = W / s, ch = H / s;
+  const x0 = clamp(cam.focus.x * vw - cw / 2, 0, vw - cw), y0 = clamp(cam.focus.y * vh - ch / 2, 0, vh - ch);
+  cam.crop = { x0, y0, w: cw, h: ch, s };
+  video.style.width = vw * s + 'px'; video.style.height = vh * s + 'px';
+  video.style.left = (cam.mirrored ? -(vw - x0 - cw) * s : -x0 * s) + 'px'; video.style.top = -y0 * s + 'px';
+  video.style.transform = cam.mirrored ? 'scaleX(-1)' : 'none';
+  $('#s-cam').classList.toggle('land', W > H);
+}
+window.addEventListener('resize', () => { if (cam.stream) { if (CS && CS.kind === 'end') endFraming(); layoutVideo(); } if (stage.img) { stage.resize(); stage.draw(); } });
+video.addEventListener('resize', layoutVideo);
+function onTilt(e) {
+  if (e.beta == null || e.gamma == null) return;
+  const c = Math.cos(e.beta * Math.PI / 180) * Math.cos(e.gamma * Math.PI / 180);
+  tiltDeg = Math.acos(clamp(Math.abs(c), 0, 1)) * 180 / Math.PI;
+}
+async function askTilt() {
+  try {
+    if (typeof DeviceOrientationEvent === 'undefined') return;
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return; }
+    window.addEventListener('deviceorientation', onTilt);
+  } catch (e) { }
+}
+
+/* guide geometry in screen pixels */
+function topGuide(W, H, finger) {
+  const mmPx = Math.min(W, H * 0.62) / 86, coin = coinById(S.coinId);
+  const r = coin.d * mmPx / 2, fw = (finger === 'thumb' ? 20 : 16.5) * mmPx, gap = 3 * mmPx;
+  const cy = clamp(H * 0.40 - 16 * mmPx, r + 96, H - r - 40);
+  const fy0 = cy + r + gap;
+  return { cx: W / 2, cy, r, fw, fx0: W / 2 - fw / 2, fx1: W / 2 + fw / 2, fy0, fy1: Math.min(H, fy0 + 36 * mmPx), mmPx };
+}
+function endFraming() {
+  const land = vp.clientWidth >= vp.clientHeight;
+  cam.zoom = land ? 2.5 : 2; cam.focus = { x: .5, y: land ? .74 : .78 };
+}
+function endGuide(W, H, n) {
+  const land = W >= H, total = land ? 0.5 * W : 0.76 * W, fw = total / 4.9, gap = fw * 0.3, zh = fw * 0.8;
+  const ty = H * 0.6, zones = [];
+  if (n === 4) { let x = (W - total) / 2; for (let i = 0; i < 4; i++) { zones.push({ x0: x, x1: x + fw, y0: ty - zh, y1: ty }); x += fw + gap; } }
+  else { const tw = fw * 1.3; zones.push({ x0: (W - tw) / 2, x1: (W + tw) / 2, y0: ty - zh * 1.15, y1: ty }); }
+  return { zones, ty, fw, zh };
+}
+/* index of the middle finger among the four zones as shown mirrored on screen */
+const middleZone = () => scanHand() === 'left' ? 2 : 1;
+const scrToVideo = (x, y) => ({ x: cam.crop.x0 + (cam.mirrored ? vp.clientWidth - x : x) / cam.crop.s, y: cam.crop.y0 + y / cam.crop.s });
+
+function setMsg(t, cls) { const m = $('#camMsg'); if (m.textContent !== t) m.textContent = t; m.className = 'cam-msg' + (cls ? ' ' + cls : ''); m.parentElement.hidden = !t; }
+function camChrome(step, name, hint, shoot) {
+  $('#camStep').textContent = step; $('#camName').textContent = name; $('#camHint').textContent = hint || '';
+  $('#camShoot').hidden = !shoot; $('#camBottom').hidden = false; $('#lightCard').hidden = true; $('#doneCard').hidden = true;
+}
+function startLoop() {
+  clearTimeout(loopT); cancelAnimationFrame(rafId);
+  const tick = () => { if (!CS) return; try { analyse(); } catch (e) { console.error(e); } loopT = setTimeout(tick, 100); };
+  const paint = () => { if (!CS) return; drawOv(); rafId = requestAnimationFrame(paint); };
+  tick(); paint();
+}
+
+/* ---------- camera sessions ---------- */
+async function beginLive() {
+  try {
+    await askTilt();
+    cam.mirrored = false; cam.zoom = 1; cam.focus = { x: .5, y: .5 };
+    await camStart('environment');
+  } catch (e) { cameraUnavailable(); return; }
+  S.mode = 'live'; layoutVideo();
+  CS = { kind: 'light', okSince: 0 };
+  camChrome('', 'Check the light', '', false); $('#camBottom').hidden = true; $('#lightCard').hidden = false;
+  $('#lightGo').disabled = true; $('#lightText').textContent = 'Point your camera at the table where you’ll scan.';
+  startLoop();
+}
+function cameraUnavailable() {
+  camStop(); S.mode = 'photo'; show('s-allow');
+  $('#allowFail').hidden = false; $('#allowGo').hidden = true; $('#photoGo').className = 'btn';
+}
+$('#allowGo').addEventListener('click', beginLive);
+$('#photoGo').addEventListener('click', () => { S.mode = 'photo'; photoShot(S.retake != null ? S.retake : 0); });
+$('#lightGo').addEventListener('click', () => liveTop(0));
+$('#lightSkip').addEventListener('click', () => liveTop(0));
+$('#camClose').addEventListener('click', closeFlow);
+
+function liveTop(i) {
+  const p = PHOTOS[i];
+  cam.mirrored = false; cam.zoom = 1; cam.focus = { x: .5, y: .5 }; layoutVideo();
+  CS = { kind: 'top', i, p, holdStart: 0, hold: 0, prev: null, maxLv: 0, coin: null, coinOk: false, fingerOk: false };
+  camChrome(`Photo ${i + 1} of 4`, p.name, p.hint, true);
+  setMsg('Place the coin in the circle');
+  startLoop();
+}
+async function liveEnd(i) {
+  const p = PHOTOS[i];
+  if (!cam.stream || !cam.mirrored) {
+    try { cam.mirrored = true; endFraming(); await camStart('user'); } catch (e) { cameraUnavailable(); return; }
+  }
+  cam.mirrored = true; endFraming(); layoutVideo();
+  const now = performance.now(), lead = S.retake != null || i === 2 ? 5000 : 3500;
+  CS = { kind: 'end', i, p, n: i === 2 ? 4 : 1, t0: now, leadUntil: now + lead, deadline: now + lead + S.set.timeout * 1000,
+    holdStart: 0, hold: 0, prev: null, ref: null, occ: [], needMotion: i === 3 && S.retake == null, forced: 0 };
+  camChrome(`Photo ${i + 1} of 4`, p.name, p.hint, true);
+  setMsg('Get your hand in position', 'big');
+  startLoop();
+}
+$('#camShoot').addEventListener('click', () => {
+  if (!CS) return;
+  if (CS.kind === 'top') capture();
+  else if (CS.kind === 'end') { CS.forced = performance.now(); CS.leadUntil = 0; }
+});
+
+function analyse() {
+  if (!cam.crop || video.readyState < 2 || CS.paused) return;
+  const W = vp.clientWidth, H = vp.clientHeight, aw = W >= H ? 320 : 240, ah = Math.max(8, Math.round(aw * H / W)), k = aw / W;
+  if (ac.width !== aw || ac.height !== ah) { ac.width = aw; ac.height = ah; }
+  const c = cam.crop; actx.drawImage(video, c.x0, c.y0, c.w, c.h, 0, 0, aw, ah);
+  const d = actx.getImageData(0, 0, aw, ah).data, now = performance.now();
+
+  if (CS.kind === 'light') {
+    const v = V.lightVerdict(V.lightMetrics(d, aw, ah));
+    if (v.ok) { if (!CS.okSince) CS.okSince = now; } else CS.okSince = 0;
+    const steady = v.ok && now - CS.okSince > 700;
+    $('#lightText').textContent = v.ok ? (steady ? 'The light looks good. Tap Continue.' : 'Checking') : v.msg;
+    const bar = $('#lightBar'); bar.style.width = (v.ok ? 100 : 45) + '%'; bar.className = v.ok ? 'ok' : '';
+    $('#lightGo').disabled = !steady;
+    return;
+  }
+
+  const gray = V.toGray(d, aw * ah);
+  if (CS.kind === 'top') {
+    const g = topGuide(W, H, CS.p.finger), gr = g.r * k, gx = g.cx * k, gy = g.cy * k;
+    const roi = { x0: gx - 1.9 * gr, y0: gy - 1.9 * gr, x1: gx + 1.9 * gr, y1: gy + 1.9 * gr };
+    const hc = V.houghCircle(gray, aw, ah, roi, gr * 0.6, gr * 1.5);
+    const found = hc && hc.score >= 0.6;
+    CS.coin = found ? { x: hc.x / k, y: hc.y / k, r: hc.r / k } : null;
+    let msg = '', ok = false; CS.coinOk = false;
+    if (!found) msg = 'Place the coin in the circle';
+    else if (hc.r < gr * 0.8) msg = 'Move closer';
+    else if (hc.r > gr * 1.25) msg = 'Move back';
+    else if (Math.hypot(hc.x - gx, hc.y - gy) > gr * 0.5) msg = 'Centre the coin in the circle';
+    else CS.coinOk = true;
+    /* finger: the guide strip must look different from the table on both sides of it */
+    const fy0 = (g.fy0 + (g.fy1 - g.fy0) * 0.15) * k, fy1 = (g.fy0 + (g.fy1 - g.fy0) * 0.7) * k, fw = g.fw * k;
+    const inside = V.regionStats(d, aw, ah, gx - fw * 0.3, fy0, gx + fw * 0.3, fy1);
+    const left = V.regionStats(d, aw, ah, gx - fw * 1.35, fy0, gx - fw * 0.8, fy1), right = V.regionStats(d, aw, ah, gx + fw * 0.8, fy0, gx + fw * 1.35, fy1);
+    CS.fingerOk = V.colourDist(inside, left) > 30 && V.colourDist(inside, right) > 30;
+    const moving = CS.prev && CS.prev.length === gray.length ? V.meanAbsDiff(gray, CS.prev, aw, ah, roi.x0, roi.y0, roi.x1, fy1) : 99;
+    CS.prev = gray;
+    if (CS.coinOk) {
+      /* sharpness on a native-resolution patch around the coin */
+      const vc = { x: c.x0 + hc.x / k / c.s, y: c.y0 + hc.y / k / c.s }, ps = 160;
+      if (sc.width !== ps) { sc.width = ps; sc.height = ps; }
+      sctx.drawImage(video, vc.x - ps / 2, vc.y - ps / 2, ps, ps, 0, 0, ps, ps);
+      const lv = V.lapVar(V.toGray(sctx.getImageData(0, 0, ps, ps).data, ps * ps), ps, ps);
+      CS.maxLv = Math.max(lv, CS.maxLv * 0.985);
+      const sharp = lv >= Math.max(6, 0.5 * CS.maxLv);
+      if (tiltDeg != null && tiltDeg > 14) msg = 'Hold the phone flat';
+      else if (!CS.fingerOk) msg = `Put your ${CS.p.finger === 'thumb' ? 'thumb' : 'middle finger'} just below the coin`;
+      else if (moving > 5) msg = 'Hold still';
+      else if (!sharp) msg = 'Focusing…';
+      else ok = true;
+    }
+    if (ok) { if (!CS.holdStart) CS.holdStart = now; CS.hold = clamp((now - CS.holdStart) / 900, 0, 1); setMsg('Hold it there', 'go'); if (CS.hold >= 1) capture(); }
+    else { CS.holdStart = 0; CS.hold = 0; setMsg(msg); }
+    return;
+  }
+
+  /* end-on */
+  const g = endGuide(W, H, CS.n);
+  const rect = z => { const x0 = cam.mirrored ? W - z.x1 : z.x0, x1 = cam.mirrored ? W - z.x0 : z.x1; return [x0 * k, z.y0 * k, x1 * k, z.y1 * k]; };
+  const zx0 = g.zones[0].x0, zx1 = g.zones[g.zones.length - 1].x1;
+  const band = rect({ x0: zx0, x1: zx1, y0: g.zones[0].y0 - g.zh * 0.75, y1: g.zones[0].y0 - g.zh * 0.2 });
+  const all = rect({ x0: zx0, x1: zx1, y0: g.zones[0].y0 - g.zh, y1: g.ty });
+  const hasPrev = CS.prev && CS.prev.length === gray.length;
+  const moving = hasPrev ? V.meanAbsDiff(gray, CS.prev, aw, ah, ...all) : 99;
+  CS.prev = gray;
+  if (hasPrev && moving > 8) CS.needMotion = false;
+  if (now < CS.leadUntil) { setMsg('Get your hand in position', 'big'); CS.occ = []; return; }
+  if (!CS.ref) CS.ref = gray;
+  const useRef = CS.ref !== gray && CS.ref.length === gray.length;
+  CS.occ = g.zones.map(z => { const r = rect({ x0: z.x0 + g.fw * 0.15, x1: z.x1 - g.fw * 0.15, y0: z.y0 + g.zh * 0.2, y1: z.y1 - g.zh * 0.1 });
+    const st = V.regionStats(d, aw, ah, ...r); return st.skin >= 0.45 || (useRef && V.meanAbsDiff(gray, CS.ref, aw, ah, ...r) >= 26); });
+  const bs = V.regionStats(d, aw, ah, ...band), above = bs.skin >= 0.5;
+  const nOcc = CS.occ.filter(Boolean).length, allOcc = nOcc === CS.occ.length;
+  let ok = false, msg;
+  if (CS.forced) ok = true;
+  else if (CS.needMotion) msg = 'Now rest your thumb on the outline';
+  else if (!nOcc) msg = CS.n === 4 ? 'Lay your fingertips on the outline' : 'Rest your thumb on the outline';
+  else if (!allOcc) msg = 'Line up all four fingertips';
+  else if (above) msg = 'Slide your hand back a little';
+  else if (moving > 5) msg = 'Hold still';
+  else ok = true;
+  if (ok) {
+    if (!CS.holdStart) CS.holdStart = CS.forced || now;
+    CS.hold = clamp((now - CS.holdStart) / 2500, 0, 1);
+    setMsg(String(Math.max(1, Math.ceil(3 * (1 - CS.hold)))), 'go big'); $('#camHint').textContent = 'Hold still';
+    if (CS.hold >= 1) capture();
+  } else {
+    CS.holdStart = 0; CS.hold = 0;
+    const left = Math.ceil((CS.deadline - now) / 1000);
+    if (left <= 0) { endTimeout(); return; }
+    setMsg(msg, 'big'); $('#camHint').textContent = `${CS.p.hint} Using an average curve in ${left} s if we can’t line up.`;
+  }
+}
+
+function drawOv() {
+  const W = vp.clientWidth, H = vp.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (ov.width !== Math.round(W * dpr) || ov.height !== Math.round(H * dpr)) { ov.width = Math.round(W * dpr); ov.height = Math.round(H * dpr); }
+  const c = octx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  if (!CS || CS.paused || CS.kind === 'light') return;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const stroke = (col, lw, dash) => { c.setLineDash(dash || []); c.lineWidth = lw + 2.5; c.strokeStyle = 'rgba(0,0,0,.35)'; c.stroke(); c.lineWidth = lw; c.strokeStyle = col; c.stroke(); };
+  if (CS.kind === 'top') {
+    const g = topGuide(W, H, CS.p.finger);
+    c.beginPath(); c.arc(g.cx, g.cy, g.r, 0, 7); stroke(CS.coinOk ? OKC : '#fff', 3, CS.coinOk ? null : [8, 8]);
+    if (CS.coin && !CS.coinOk) { c.beginPath(); c.arc(CS.coin.x, CS.coin.y, CS.coin.r, 0, 7); stroke('#FFC14D', 2); }
+    c.beginPath(); c.moveTo(g.fx0, g.fy1); c.lineTo(g.fx0, g.fy0 + g.fw / 2); c.arc(g.cx, g.fy0 + g.fw / 2, g.fw / 2, Math.PI, 0); c.lineTo(g.fx1, g.fy1);
+    stroke(CS.fingerOk && CS.coinOk ? OKC : '#fff', 3, CS.fingerOk && CS.coinOk ? null : [8, 8]);
+    if (CS.hold > 0) { c.beginPath(); c.arc(g.cx, g.cy, g.r + 9, -Math.PI / 2, -Math.PI / 2 + CS.hold * 2 * Math.PI); stroke(OKC, 6); }
+  } else {
+    const g = endGuide(W, H, CS.n), mz = middleZone();
+    c.beginPath(); c.moveTo(W * 0.06, g.ty); c.lineTo(W * 0.94, g.ty); stroke('rgba(255,255,255,.8)', 2);
+    g.zones.forEach((z, i) => {
+      const w = z.x1 - z.x0, on = !!CS.occ[i];
+      c.beginPath(); c.moveTo(z.x0, z.y1); c.lineTo(z.x0, z.y0 + w * 0.45); c.ellipse((z.x0 + z.x1) / 2, z.y0 + w * 0.45, w / 2, w * 0.45, 0, Math.PI, 0); c.lineTo(z.x1, z.y1);
+      stroke(on ? OKC : '#fff', on ? 4 : 3, on ? null : [8, 8]);
+      if (CS.n === 4 && i === mz) { c.font = '600 14px "Familjen Grotesk",system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.shadowColor = '#000'; c.shadowBlur = 4; c.fillText('middle', (z.x0 + z.x1) / 2, z.y0 - 10); c.shadowBlur = 0; }
+    });
+  }
+}
+
+function grabFrame() {
+  const cv = document.createElement('canvas'); cv.width = video.videoWidth; cv.height = video.videoHeight;
+  cv.getContext('2d').drawImage(video, 0, 0); return cv;
+}
+function capture() {
+  const cs = CS; if (!cs || cs.paused) return; cs.paused = true;
+  const W = vp.clientWidth, H = vp.clientHeight, cv = grabFrame(), shot = { canvas: cv, status: 'captured', coinId: S.coinId };
+  if (cs.kind === 'top') {
+    const g = topGuide(W, H, cs.p.finger), src = cs.coin || { x: g.cx, y: g.cy, r: g.r }, ctr = scrToVideo(src.x, src.y);
+    shot.hint = { x: ctr.x, y: ctr.y, r: src.r / cam.crop.s };
+    const fz = scrToVideo(g.cx, g.fy0 + g.fw * 0.55); shot.fingerHint = fz;
+  } else {
+    const g = endGuide(W, H, cs.n), z = g.zones[cs.n === 4 ? middleZone() : 0];
+    const a = scrToVideo(z.x0, z.y0), b = scrToVideo(z.x1, z.y1);
+    shot.zone = { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: a.y, y1: b.y };
+  }
+  S.shots[cs.p.id] = shot; setMsg('');
+  afterCapture(cs.i, cv);
+}
+function endTimeout() {
+  const cs = CS; cs.paused = true; S.shots[cs.p.id] = { status: 'default' }; setMsg('');
+  afterCapture(cs.i, null);
+}
+function thumbOf(cv, focus) {
+  const t = $('#doneThumb'), x = t.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 168, 168);
+  if (!cv) return;
+  const side = Math.min(cv.width, cv.height) * (focus ? focus.f : 1), cx = focus ? focus.x : cv.width / 2, cy = focus ? focus.y : cv.height / 2;
+  x.drawImage(cv, clamp(cx - side / 2, 0, cv.width - side), clamp(cy - side / 2, 0, cv.height - side), side, side, 0, 0, 168, 168);
+}
+function afterCapture(i, cv) {
+  const p = PHOTOS[i], single = S.retake != null;
+  const card = (title, text, next, onNext, onRetake) => {
+    $('#camBottom').hidden = true; $('#doneCard').hidden = false; $('#doneTitle').textContent = title; $('#doneText').textContent = text;
+    $('#doneNext').textContent = next; $('#doneNext').onclick = onNext; $('#doneRetake').hidden = !onRetake; $('#doneRetake').onclick = onRetake;
+  };
+  if (p.view === 'top') {
+    const sh = S.shots[p.id]; thumbOf(cv, { x: sh.hint.x, y: sh.hint.y + sh.hint.r * 1.2, f: 0.62 });
+    const fname = p.finger === 'thumb' ? 'Thumb' : 'Middle finger';
+    if (single) card(fname + ' captured', 'Back to checking the marks.', 'Continue', () => { camStop(); backToMark(); }, () => liveTop(i));
+    else if (i === 0) card('Thumb captured', 'Next is your middle finger, same position.', 'Next: middle finger', () => liveTop(1), () => liveTop(0));
+    else card('Middle finger captured', 'Two more photos, taken from the front.', 'Next: prop the phone up', () => { camStop(); openProp(); }, () => liveTop(1));
+    return;
+  }
+  const isDef = S.shots[p.id].status === 'default';
+  if (cv) { const z = S.shots[p.id].zone; thumbOf(cv, { x: (z.x0 + z.x1) / 2, y: (z.y0 + z.y1) / 2, f: 0.3 }); } else thumbOf(null);
+  if (single) { card(isDef ? 'No clear photo' : 'Photo taken', isDef ? 'We’ll use an average curve for this nail.' : 'Pick up your phone to continue.', 'Continue', () => { camStop(); backToMark(); }, () => liveEnd(i)); return; }
+  if (i === 2) {
+    /* hands-free: move straight on to the thumb */
+    $('#doneCard').hidden = true; $('#camBottom').hidden = false; $('#camShoot').hidden = true; $('#camHint').textContent = '';
+    setMsg(isDef ? 'No clear photo. Now your thumb.' : 'Fingers done. Now your thumb.', 'big');
+    setTimeout(() => { if ($('#s-cam').classList.contains('on') && cam.stream) liveEnd(3); }, 2600);
+    return;
+  }
+  card('All four photos done', isDef ? 'We couldn’t get a clear thumb photo, so we’ll use an average curve. Pick up your phone.' : 'Pick up your phone to continue.', 'Continue', () => { camStop(); startMarks(); }, () => liveEnd(3));
+}
+function openProp() { $('#propIllus').innerHTML = ILL.prop(); show('s-prop'); }
+$('#propGo').addEventListener('click', () => liveEnd(S.retake != null ? S.retake : 2));
+
+/* ---------- photo mode ---------- */
+let shotIdx = 0;
+function photoShot(i) {
+  shotIdx = i; const p = PHOTOS[i];
+  $('#shotWhere').textContent = `Photo ${i + 1} of 4`; $('#shotTitle').textContent = p.name;
+  $('#shotIllus').innerHTML = p.view === 'top' ? ILL.top(p.finger) : ILL.end(i === 2 ? 4 : 1);
+  const hand = scanHand();
+  $('#shotText').textContent = p.view === 'top'
+    ? `Lay the coin on a table and your ${hand} ${p.finger === 'thumb' ? 'thumb' : 'middle finger'} flat just below it. Hold the phone level, about 12 cm above, and keep the coin and nail sharp.`
+    : `No coin needed. ${p.hint} Take the photo from table height, 25 to 30 cm in front of your ${hand} hand, with the phone propped up or held by someone else.`;
+  $('#shotSkip').hidden = p.view !== 'end';
+  const inp = $('#fileIn'); inp.value = '';
+  if (p.view === 'top') inp.setAttribute('capture', 'environment'); else inp.removeAttribute('capture');
+  show('s-shot');
+}
+$('#shotPick').addEventListener('click', () => $('#fileIn').click());
+$('#shotSkip').addEventListener('click', () => { S.shots[PHOTOS[shotIdx].id] = { status: 'default' }; photoNext(); });
+$('#fileIn').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  try { await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; }); }
+  catch (err) { $('#shotText').textContent = 'That file couldn’t be opened as a photo. Choose a JPEG or PNG.'; return; }
+  const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+  cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+  S.shots[PHOTOS[shotIdx].id] = { canvas: cv, status: 'captured', coinId: S.coinId };
+  photoNext();
+});
+function photoNext() {
+  if (S.retake != null) { backToMark(); return; }
+  if (shotIdx < 3) photoShot(shotIdx + 1); else startMarks();
+}
+
+/* ---------- photo analysis after capture ---------- */
+function patchGray(cv, x0, y0, w, h, scale) {
+  const tw = Math.max(8, Math.round(w * scale)), th = Math.max(8, Math.round(h * scale)), t = document.createElement('canvas');
+  t.width = tw; t.height = th; const x = t.getContext('2d', { willReadFrequently: true });
+  x.drawImage(cv, x0, y0, w, h, 0, 0, tw, th);
+  const d = x.getImageData(0, 0, tw, th).data; return { d, g: V.toGray(d, tw * th), w: tw, h: th };
+}
+function detectCoin(shot) {
+  const cv = shot.canvas, W = cv.width, H = cv.height;
+  let roi, rMin, rMax;
+  if (shot.hint) { const h = shot.hint; roi = { x0: h.x - 2.4 * h.r, y0: h.y - 2.4 * h.r, x1: h.x + 2.4 * h.r, y1: h.y + 2.4 * h.r }; rMin = h.r * 0.55; rMax = h.r * 1.6; }
+  else { const m = Math.min(W, H); roi = { x0: 0, y0: 0, x1: W, y1: H }; rMin = m * 0.05; rMax = m * 0.3; }
+  roi.x0 = clamp(roi.x0, 0, W); roi.y0 = clamp(roi.y0, 0, H); roi.x1 = clamp(roi.x1, 0, W); roi.y1 = clamp(roi.y1, 0, H);
+  const rw = roi.x1 - roi.x0, rh = roi.y1 - roi.y0; if (rw < 20 || rh < 20) return null;
+  const s1 = Math.min(1, 300 / Math.max(rw, rh)), a = patchGray(cv, roi.x0, roi.y0, rw, rh, s1);
+  const hc = V.houghCircle(a.g, a.w, a.h, { x0: 0, y0: 0, x1: a.w, y1: a.h }, rMin * s1, rMax * s1);
+  if (!hc || hc.score < 0.55) return null;
+  let c = { x: roi.x0 + hc.x / s1, y: roi.y0 + hc.y / s1, r: hc.r / s1 };
+  const half = c.r * 1.3, px0 = clamp(c.x - half, 0, W), py0 = clamp(c.y - half, 0, H), px1 = clamp(c.x + half, 0, W), py1 = clamp(c.y + half, 0, H);
+  const s2 = Math.min(1, 260 / c.r), b = patchGray(cv, px0, py0, px1 - px0, py1 - py0, s2);
+  const rf = V.refineCircle(b.g, b.w, b.h, { x: (c.x - px0) * s2, y: (c.y - py0) * s2, r: c.r * s2 });
+  if (rf) c = { x: px0 + rf.x / s2, y: py0 + rf.y / s2, r: rf.r / s2 };
+  return c;
+}
+/* First guess for the nail edges: find the finger against the table below the coin and inset from its sides. */
+function guessNail(shot, finger) {
+  const cv = shot.canvas, co = shot.coin, coin = coinById(shot.coinId), ppm = 2 * co.r / coin.d;
+  const fallback = () => { const hw = (finger === 'thumb' ? 7.5 : 6) * ppm, y = co.y + co.r + 10 * ppm; return { L: { x: co.x - hw, y }, R: { x: co.x + hw, y } }; };
+  try {
+    const x0 = clamp(co.x - 1.7 * co.r, 0, cv.width), x1 = clamp(co.x + 1.7 * co.r, 0, cv.width), y0 = clamp(co.y - co.r, 0, cv.height), y1 = clamp(co.y + co.r + 34 * ppm, 0, cv.height);
+    const s = Math.min(1, 4 / ppm), P = patchGray(cv, x0, y0, x1 - x0, y1 - y0, s), pm = ppm * s;
+    const cx = (co.x - x0) * s, cy = (co.y - y0) * s, r = co.r * s;
+    const b1 = V.regionStats(P.d, P.w, P.h, cx - 1.6 * r, cy - 0.3 * r, cx - 1.25 * r, cy + 0.3 * r), b2 = V.regionStats(P.d, P.w, P.h, cx + 1.25 * r, cy - 0.3 * r, cx + 1.6 * r, cy + 0.3 * r);
+    if (!b1.n || !b2.n) return fallback();
+    const bg = { r: (b1.r + b2.r) / 2, g: (b1.g + b2.g) / 2, b: (b1.b + b2.b) / 2 }, T = Math.max(34, V.colourDist(b1, b2) * 2);
+    const runAt = y => {
+      let best = null, st = -1;
+      for (let x = 0; x <= P.w; x++) {
+        let fg = false;
+        if (x < P.w) { const i = (y * P.w + x) * 4; fg = Math.hypot(P.d[i] - bg.r, P.d[i + 1] - bg.g, P.d[i + 2] - bg.b) > T; }
+        if (fg && st < 0) st = x;
+        if (!fg && st >= 0) { if (x > cx - r && st < cx + r && (!best || x - st > best[1] - best[0])) best = [st, x]; st = -1; }
+      }
+      return best;
+    };
+    let tip = -1; const startY = Math.round(cy + r + 1 * pm);
+    for (let y = startY; y < P.h - 4; y++) { let okc = 0; for (let j = 0; j < 4; j++) { const ru = runAt(y + j); if (ru && ru[1] - ru[0] >= 6 * pm) okc++; } if (okc === 4) { tip = y; break; } }
+    if (tip < 0) return fallback();
+    const ty = Math.min(P.h - 4, Math.round(tip + (finger === 'thumb' ? 8 : 6.5) * pm)), ls = [], rs = [];
+    for (let y = ty - 2; y <= ty + 2; y++) { const ru = runAt(y); if (ru) { ls.push(ru[0]); rs.push(ru[1]); } }
+    if (ls.length < 3) return fallback();
+    ls.sort((a, b) => a - b); rs.sort((a, b) => a - b);
+    const xl = ls[ls.length >> 1], xr = rs[rs.length >> 1], wmm = (xr - xl) / pm;
+    if (wmm < 9 || wmm > 28) return fallback();
+    const ins = (xr - xl) * 0.1;
+    return { L: { x: x0 + (xl + ins) / s, y: y0 + ty / s }, R: { x: x0 + (xr - ins) / s, y: y0 + ty / s } };
+  } catch (e) { return fallback(); }
+}
+
+/* ---------- marking stage ---------- */
+class Stage {
+  constructor(cv) {
+    this.cv = cv; this.ctx = cv.getContext('2d'); this.img = null; this.view = { cx: 0, cy: 0, z: 1 }; this.handles = []; this.paint = null; this.onMove = null;
+    this.ptrs = new Map(); this.drag = null;
+    cv.addEventListener('pointerdown', e => this.down(e)); cv.addEventListener('pointermove', e => this.move(e));
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => cv.addEventListener(t, e => this.up(e)));
+    cv.addEventListener('wheel', e => { e.preventDefault(); this.zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+  }
+  resize() { const r = this.cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); this.W = r.width; this.H = r.height; this.cv.width = Math.round(r.width * d); this.cv.height = Math.round(r.height * d); this.dpr = d; }
+  fit(cx, cy, widthPx) { this.view = { cx, cy, z: this.W / Math.max(4, widthPx) }; }
+  toScr(p) { return { x: (p.x - this.view.cx) * this.view.z + this.W / 2, y: (p.y - this.view.cy) * this.view.z + this.H / 2 }; }
+  zoomBy(f) { this.view.z = clamp(this.view.z * f, 0.05, 40); this.draw(); }
+  grip(h) { const s = this.toScr(h); return { x: s.x, y: s.y + (h.up ? -44 : 44) }; }
+  pos(e) { const r = this.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  down(e) {
+    this.cv.setPointerCapture(e.pointerId); const p = this.pos(e); this.ptrs.set(e.pointerId, p);
+    if (this.ptrs.size === 2) { this.drag = null; const [a, b] = [...this.ptrs.values()]; this.pinch = { d: dist(a, b), z: this.view.z }; return; }
+    let best = null, bd = 34;
+    for (const h of this.handles) { const d = Math.min(dist(p, this.toScr(h)), dist(p, this.grip(h))); if (d < bd) { bd = d; best = h; } }
+    this.drag = best ? { h: best, p0: p, x0: best.x, y0: best.y } : { pan: true, p0: p, cx: this.view.cx, cy: this.view.cy };
+  }
+  move(e) {
+    if (!this.ptrs.has(e.pointerId)) return; const p = this.pos(e); this.ptrs.set(e.pointerId, p);
+    if (this.ptrs.size === 2 && this.pinch) { const [a, b] = [...this.ptrs.values()]; this.view.z = clamp(this.pinch.z * dist(a, b) / Math.max(1, this.pinch.d), 0.05, 40); this.draw(); return; }
+    const d = this.drag; if (!d) return;
+    const dx = (p.x - d.p0.x) / this.view.z, dy = (p.y - d.p0.y) / this.view.z;
+    if (d.pan) { this.view.cx = d.cx - dx; this.view.cy = d.cy - dy; }
+    else { d.h.x = d.x0 + dx; d.h.y = d.y0 + dy; if (this.onMove) this.onMove(d.h); }
+    this.draw();
+  }
+  up(e) { this.ptrs.delete(e.pointerId); if (this.ptrs.size < 2) this.pinch = null; if (!this.ptrs.size) this.drag = null; }
+  draw() {
+    const c = this.ctx, d = this.dpr || 1; c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = '#111'; c.fillRect(0, 0, this.W, this.H);
+    if (!this.img) return;
+    const o = this.toScr({ x: 0, y: 0 }); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(this.img, o.x, o.y, this.img.width * this.view.z, this.img.height * this.view.z);
+    if (this.paint) this.paint(c, this);
+    for (const h of this.handles) {
+      const s = this.toScr(h), g = this.grip(h);
+      c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(g.x, g.y); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); c.lineWidth = 1.5; c.strokeStyle = '#fff'; c.stroke();
+      c.beginPath(); c.arc(g.x, g.y, 15, 0, 7); c.fillStyle = h.col; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
+      c.beginPath(); c.arc(s.x, s.y, 3.2, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = h.col; c.stroke();
+    }
+  }
+}
+const stage = new Stage($('#stage'));
+$('#zIn').addEventListener('click', () => stage.zoomBy(1.4)); $('#zOut').addEventListener('click', () => stage.zoomBy(1 / 1.4));
+
+let MK = null;
+const markList = () => PHOTOS.filter(p => S.shots[p.id] && S.shots[p.id].status === 'captured');
+function startMarks() { S.retake = null; S.markIdx = 0; openMark(); }
+function backToMark() { S.retake = null; openMark(); }
+function openMark() {
+  const list = markList(), p = list[S.markIdx]; if (!p) { calculate(); return; }
+  const shot = S.shots[p.id]; show('s-mark');
+  $('#mkWhere').textContent = `Check ${S.markIdx + 1} of ${list.length}`; $('#mkTitle').textContent = p.name;
+  stage.img = shot.canvas; stage.resize();
+  $('#mkWarn').hidden = true;
+  if (p.view === 'top') {
+    if (!shot.coinTried) {
+      shot.coinTried = true; const c = detectCoin(shot);
+      if (c) shot.coin = { x: c.x, y: c.y, r: c.r, auto: true };
+      else { const h = shot.hint || { x: shot.canvas.width / 2, y: shot.canvas.height * 0.35, r: Math.min(shot.canvas.width, shot.canvas.height) * 0.13 }; shot.coin = { x: h.x, y: h.y, r: h.r, auto: false }; }
+      if (S.mode === 'photo') { const P = patchGray(shot.canvas, 0, 0, shot.canvas.width, shot.canvas.height, 240 / shot.canvas.width), lv = V.lightVerdict(V.lightMetrics(P.d, P.w, P.h)); if (!lv.ok) shot.lightMsg = lv.msg + ' Retake this photo for a better measurement.'; }
+    }
+    $('#mkSeg').hidden = false; $('#mkDefault').hidden = true;
+    setMarkMode(shot.coin.auto || shot.coinDone ? 'nail' : 'coin');
+  } else {
+    $('#mkSeg').hidden = true; $('#mkDefault').hidden = false; setMarkMode('end');
+  }
+}
+function setMarkMode(mode) {
+  const list = markList(), p = list[S.markIdx], shot = S.shots[p.id], last = S.markIdx === list.length - 1;
+  MK = { mode, p, shot };
+  $$('#mkSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
+  const coin = coinById(shot.coinId), LAV = '#8E7CC3', BER = '#D9477F';
+  const warn = t => { $('#mkWarn').hidden = !t; $('#mkWarn').textContent = t || ''; };
+  if (mode === 'coin') {
+    const co = shot.coin, hc = { x: co.x, y: co.y, col: LAV }, he = { x: co.x + co.r, y: co.y, col: BER };
+    stage.handles = [hc, he];
+    stage.onMove = h => { if (h === hc) { he.x += hc.x - co.x; he.y += hc.y - co.y; co.x = hc.x; co.y = hc.y; } else { co.r = Math.max(4, dist(hc, he)); } co.auto = false; shot.coinDone = false; read(); };
+    stage.paint = (c, st) => { const s = st.toScr(co); c.beginPath(); c.arc(s.x, s.y, co.r * st.view.z, 0, 7); c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.5)'; c.stroke(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); };
+    stage.fit(co.x, co.y, co.r * 3.6);
+    $('#mkText').textContent = 'The ring should sit on the outer edge of the coin. Drag the purple handle to move it and the pink handle to resize it.';
+    $('#mkNext').textContent = 'The ring fits: mark the nail';
+    warn(shot.coinDone || shot.coin.auto ? '' : 'We couldn’t find the coin by ourselves. Fit the ring by hand.');
+    var read = () => { $('#mkLabel').textContent = `Coin: ${coin.name}, ${coin.d} mm across`; $('#mkValue').textContent = ''; };
+  } else if (mode === 'nail') {
+    if (!shot.nail) shot.nail = guessNail(shot, p.finger);
+    const n = shot.nail, hl = { x: n.L.x, y: n.L.y, col: BER }, hr = { x: n.R.x, y: n.R.y, col: BER };
+    stage.handles = [hl, hr];
+    stage.onMove = () => { n.L = { x: hl.x, y: hl.y }; n.R = { x: hr.x, y: hr.y }; read(); };
+    stage.paint = (c, st) => { const a = st.toScr(hl), b = st.toScr(hr); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); };
+    const ppm = 2 * shot.coin.r / coin.d;
+    stage.fit((n.L.x + n.R.x) / 2, (n.L.y + n.R.y) / 2 + 3 * ppm, 30 * ppm);
+    $('#mkText').textContent = 'Drag the two handles so the white dots sit on the left and right edges of the nail, at its widest point.';
+    $('#mkNext').textContent = last ? 'Work out my size' : 'Next photo';
+    warn(shot.lightMsg || '');
+    var read = () => { $('#mkLabel').textContent = 'Straight width across the nail'; $('#mkValue').textContent = f1(dist(n.L, n.R) / (2 * shot.coin.r / coin.d)) + ' mm'; };
+  } else {
+    if (!shot.marks) {
+      const z = shot.zone || { x0: shot.canvas.width * 0.42, x1: shot.canvas.width * 0.58, y0: shot.canvas.height * 0.45, y1: shot.canvas.height * 0.6 };
+      const w = z.x1 - z.x0, y = z.y0 + (z.y1 - z.y0) * 0.45;
+      shot.marks = { L: { x: z.x0 + w * 0.18, y }, A: { x: z.x0 + w * 0.5, y: y - w * 0.16 }, R: { x: z.x1 - w * 0.18, y } }; shot.zone = z;
+    }
+    const m = shot.marks, hl = { x: m.L.x, y: m.L.y, col: BER }, ha = { x: m.A.x, y: m.A.y, col: LAV, up: true }, hr = { x: m.R.x, y: m.R.y, col: BER };
+    stage.handles = [hl, ha, hr];
+    stage.onMove = () => { m.L = { x: hl.x, y: hl.y }; m.A = { x: ha.x, y: ha.y }; m.R = { x: hr.x, y: hr.y }; read(); };
+    stage.paint = (c, st) => {
+      const a = st.toScr(hl), t = st.toScr(ha), b = st.toScr(hr);
+      c.setLineDash([5, 5]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineWidth = 1.5; c.strokeStyle = '#fff'; c.stroke(); c.setLineDash([]);
+      const ci = V.circleFrom3(a, t, b); c.beginPath();
+      if (ci && ci.r < 4000) { const a0 = Math.atan2(a.y - ci.y, a.x - ci.x), a1 = Math.atan2(b.y - ci.y, b.x - ci.x), am = Math.atan2(t.y - ci.y, t.x - ci.x), nrm = v => ((v % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); c.arc(ci.x, ci.y, ci.r, a0, a1, !(nrm(am - a0) < nrm(a1 - a0))); }
+      else { c.moveTo(a.x, a.y); c.lineTo(t.x, t.y); c.lineTo(b.x, b.y); }
+      c.lineWidth = 4.5; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
+    };
+    const z = shot.zone; stage.fit((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2 - (z.x1 - z.x0) * 0.1, (z.x1 - z.x0) * 2.6);
+    const which = p.id === 'fingersEnd' ? 'middle finger (marked on the outline during the photo)' : 'thumb';
+    $('#mkText').textContent = `Find the nail of your ${which}. Put the pink handles on its left and right edges and the purple handle on the highest point of the nail between them.`;
+    $('#mkNext').textContent = last ? 'Work out my size' : 'Next photo';
+    warn('');
+    var read = () => { const cu = V.curveFromMarks(m.L, m.A, m.R); $('#mkLabel').textContent = 'Curve height as a share of the width'; $('#mkValue').textContent = cu ? Math.round(cu.k * 100) + '%' : ''; };
+  }
+  read(); stage.draw();
+}
+$$('#mkSeg button').forEach(b => b.addEventListener('click', () => setMarkMode(b.dataset.m)));
+$('#mkNext').addEventListener('click', () => {
+  if (!MK) return;
+  if (MK.mode === 'coin') { MK.shot.coinDone = true; setMarkMode('nail'); return; }
+  S.markIdx++; openMark();
+});
+$('#mkDefault').addEventListener('click', () => { if (!MK) return; S.shots[MK.p.id] = { status: 'default' }; openMark(); });
+$('#mkRetake').addEventListener('click', () => {
+  if (!MK) return; const i = PHOTOS.indexOf(MK.p); S.retake = i; delete S.shots[MK.p.id];
+  /* the retaken photo goes back into the list at the same place */
+  if (S.mode === 'photo') { photoShot(i); return; }
+  if (MK.p.view === 'top') { (async () => { try { cam.mirrored = false; cam.zoom = 1; cam.focus = { x: .5, y: .5 }; await camStart('environment'); liveTop(i); } catch (e) { cameraUnavailable(); } })(); }
+  else openProp();
+});
+
+/* ---------- calculation and result ---------- */
+function calculate() {
+  show('s-calc'); readSettings();
+  const out = { fingers: {}, lowConf: [] };
+  for (const f of ['middle', 'thumb']) {
+    const top = S.shots[f === 'middle' ? 'middleTop' : 'thumbTop'], end = S.shots[f === 'middle' ? 'fingersEnd' : 'thumbEnd'];
+    const coin = coinById(top.coinId), ppm = 2 * top.coin.r / coin.d, raw = dist(top.nail.L, top.nail.R) / ppm;
+    const fpx = Math.max(top.canvas.width, top.canvas.height) / 2 / Math.tan(S.set.fov * Math.PI / 360), camDist = fpx / ppm;
+    const dh = (f === 'thumb' ? S.set.hT : S.set.hF) - S.set.hCoin, factor = S.set.corr ? clamp(1 - dh / camDist, 0.85, 1) : 1, chord = raw * factor;
+    let arc, src, k = null, R;
+    const cu = end && end.status === 'captured' && end.marks ? V.curveFromMarks(end.marks.L, end.marks.A, end.marks.R) : null;
+    if (cu) { arc = chord * cu.factor; k = cu.k; R = cu.alpha > 1e-3 ? chord / (2 * Math.sin(cu.alpha)) : Infinity; src = 'photo'; }
+    else { R = DEF_R[f] * AGE_F[S.age]; arc = V.arcFromRadius(chord, R); src = 'default'; out.lowConf.push(f); }
+    out.fingers[f] = { raw, factor, chord, arc, src, k, R, camDist, ppm, coin };
+  }
+  out.pick = V.pickSize(out.fingers.middle.arc, out.fingers.thumb.arc);
+  setTimeout(() => showResult(out), 900);
+}
+function ruler(el, label, value, lo, hi, bands) {
+  const W = 320, pad = 14, x = mm => pad + (mm - lo) / (hi - lo) * (W - 2 * pad), tint = ['var(--lav-soft)', 'var(--lav-mid)', 'var(--lav)'];
+  let s = `<svg viewBox="0 0 ${W} 86" role="img" aria-label="${label} ${f1(value)} millimetres on the size ruler">`;
+  bands.forEach((b, i) => { s += `<rect x="${x(b[1])}" y="30" width="${x(b[2]) - x(b[1])}" height="26" style="fill:${tint[i]}"/><text x="${(x(b[1]) + x(b[2])) / 2}" y="48" text-anchor="middle" font-size="14" font-weight="700" style="fill:${i === 2 ? 'var(--bg)' : 'var(--ink)'}">${b[0]}</text>`; });
+  for (let t = lo * 10; t <= hi * 10 + 0.01; t++) { const mm = t / 10, big = t % 10 === 0, mid = t % 5 === 0; s += `<path d="M${x(mm)} 56 v${big ? 12 : mid ? 8 : 4}" style="stroke:var(--ink)" stroke-width="${big ? 1.4 : 0.8}" opacity="${big ? 1 : .55}"/>`; if (big) s += `<text x="${x(mm)}" y="82" text-anchor="middle" font-size="12" style="fill:var(--muted)">${mm}</text>`; }
+  s += `<path d="M${pad} 56 H${W - pad}" style="stroke:var(--ink)" stroke-width="1.4"/>`;
+  const vx = x(clamp(value, lo, hi));
+  s += `<path d="M${vx} 28 l-7 -12 h14z" style="fill:var(--berry)"/><path d="M${vx} 56 V70" style="stroke:var(--berry)" stroke-width="2.4"/></svg>`;
+  el.innerHTML = `<div class="cap"><span>${label}</span><b>${f1(value)} mm</b></div>` + s;
+}
+const MID_BANDS = [['S', 11, 12], ['M', 12, 13], ['L', 13, 14.2]], TH_BANDS = [['S', 14, 15], ['M', 15, 16], ['L', 16, 17.2]];
+function detailsHtml(out) {
+  if (out.manual) return '<p class="small">Widths were typed in the test tools, so there are no photo measurements.</p>';
+  let h = '<table class="kv"><tr><th></th><th>Middle</th><th>Thumb</th></tr>';
+  const m = out.fingers.middle, t = out.fingers.thumb, row = (l, a, b) => { h += `<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`; };
+  row('Coin', `${m.coin.name}, ${m.coin.d} mm`, `${t.coin.name}, ${t.coin.d} mm`);
+  row('Photo scale', f1(m.ppm) + ' px/mm', f1(t.ppm) + ' px/mm');
+  row('Straight width, as measured', f1(m.raw) + ' mm', f1(t.raw) + ' mm');
+  row('Estimated camera distance', Math.round(m.camDist) + ' mm', Math.round(t.camDist) + ' mm');
+  row('Height correction', '× ' + m.factor.toFixed(3), '× ' + t.factor.toFixed(3));
+  row('Straight width, corrected', m.chord.toFixed(2) + ' mm', t.chord.toFixed(2) + ' mm');
+  row('Curve source', m.src === 'photo' ? 'End-on photo' : 'Average for age', t.src === 'photo' ? 'End-on photo' : 'Average for age');
+  row('Curve height / width', m.k == null ? 'n/a' : m.k.toFixed(3), t.k == null ? 'n/a' : t.k.toFixed(3));
+  row('Nail radius', isFinite(m.R) ? f1(m.R) + ' mm' : 'flat', isFinite(t.R) ? f1(t.R) + ' mm' : 'flat');
+  row('Width along the curve', m.arc.toFixed(2) + ' mm', t.arc.toFixed(2) + ' mm');
+  return h + '</table><p class="small">Rules: middle up to 12.0 mm S, up to 13.0 M, up to 14.2 L, outside 11.0 to 14.2 no set fits. Thumb up to 15.0 S, up to 16.0 M, above that L. Widths are rounded to 0.1 mm before the rules are applied.</p>';
+}
+function showResult(out) {
+  const pk = out.pick;
+  if (!pk.fit) {
+    $('#nofitWhy').textContent = `Your middle nail measures ${f1(pk.mid)} mm along the curve, which is ${pk.why === 'narrow' ? 'narrower' : 'wider'} than our sets cover (11.0 to 14.2 mm).`;
+    ruler($('#rulNo'), 'Middle nail', pk.mid, 10, 15, MID_BANDS); $('#noDetails').innerHTML = detailsHtml(out); $('#contactNote').hidden = true; show('s-nofit'); return;
+  }
+  $('#resLetter').textContent = pk.size; $('#resExtra').textContent = pk.same ? '' : `with ${pk.thumbSize} thumbs`;
+  const tip = { S: 12, M: 13, L: 14 }[pk.size], ttip = { S: 15, M: 16, L: 17 }[pk.thumbSize];
+  let why = `Your middle nail is ${f1(pk.mid)} mm along the curve, so the ${tip} mm tip is the smallest that covers it. `;
+  why += pk.same ? `Your thumb (${f1(pk.thumb)} mm) fits the same size.` : `Your thumb is ${f1(pk.thumb)} mm, which needs the ${ttip} mm thumb tip from size ${pk.thumbSize}.`;
+  if (pk.thumbFlag === 'narrow') why += ' The S thumb tip will be more than 1 mm wider than your thumbnail and needs filing.';
+  if (pk.thumbFlag === 'wide') why += ' Even the L thumb tip is narrower than your thumbnail.';
+  $('#resWhy').textContent = why;
+  const lc = out.lowConf || [], cf = $('#resConf'); cf.hidden = !lc.length;
+  if (lc.length) cf.textContent = `Lower confidence: we couldn’t read the curve of your ${lc.join(' and ')} nail from a photo, so we used an average for your age.`;
+  ruler($('#rulMid'), 'Middle nail', pk.mid, 10, 15, MID_BANDS); ruler($('#rulThumb'), 'Thumb nail', pk.thumb, 13, 18, TH_BANDS);
+  $('#resAdd').textContent = `Add size ${pk.size}${pk.same ? '' : ' with ' + pk.thumbSize + ' thumbs'} to cart`;
+  $('#resAdd').onclick = () => { show('s-product'); addToCart(pk.size, pk.same ? null : pk.thumbSize); };
+  $('#resDetails').innerHTML = detailsHtml(out); show('s-result');
+}
+$('#resAgain').addEventListener('click', () => { S.shots = {}; openSetup(); });
+$('#nofitAgain').addEventListener('click', () => { S.shots = {}; openSetup(); });
+$('#contactBtn').addEventListener('click', () => { $('#contactNote').hidden = false; });
+
+renderSizes();
+/* hooks for automated tests */
+window.__nail = { S, V, detectCoin, guessNail, PHOTOS, get CS() { return CS; }, cam };
+})();
+</script>
+</body>
+</html>
