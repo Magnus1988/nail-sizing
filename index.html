@@ -125,9 +125,9 @@ ol.steps li{margin-bottom:8px}
 .meter i{display:block;height:100%;width:0;background:var(--amber);transition:width .2s}
 .meter i.ok{background:var(--ok)}
 .cam.land .cam-card{left:auto;right:12px;width:340px;bottom:12px}
-.cam.land .cam-bottom>div:first-child{position:fixed;top:calc(env(safe-area-inset-top,0px) + 62px);left:0;right:0;text-align:center}
-.cam.land .cam-msg{margin:0}
-.cam.land .cam-msg.big{font-size:22px;padding:8px 18px}
+.cam.land .cam-bottom>div:first-child,.cam.end .cam-bottom>div:first-child{position:fixed;top:calc(env(safe-area-inset-top,0px) + 66px);left:12px;right:12px;text-align:center}
+.cam.land .cam-msg,.cam.end .cam-msg{margin:0}
+.cam.land .cam-msg.big,.cam.end .cam-msg.big{font-size:20px;padding:8px 16px}
 .cam.land .cam-hint{font-size:14px;margin:0}
 .cam.land .shoot{position:fixed;right:calc(env(safe-area-inset-right,0px) + 22px);top:50%;transform:translateY(-50%);margin:0}
 .cam.land .cam-skip{position:fixed;left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin:0}
@@ -265,7 +265,7 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
   <ol class="steps">
     <li>Lean the phone sideways against a mug.</li>
     <li>Lay your <span data-hand></span> hand flat, fingertips 25 to 30 cm from the phone.</li>
-    <li>Watch the screen. Each photo is taken once your hand is lined up and still. Take your time. No coin needed.</li>
+    <li>First your middle finger, then your thumb. Each photo is taken once the fingertip is in the outline and still. Take your time. No coin needed.</li>
   </ol>
   <p class="small">If the picture doesn’t turn with the phone, switch off rotation lock first.</p>
   <div class="actions"><button class="btn" id="propGo" type="button">Start the selfie camera</button></div>
@@ -642,7 +642,7 @@ const AGE_F = { 'u30': 0.95, '30-49': 1.0, '50+': 1.08 };
 const PHOTOS = [
   { id: 'thumbTop', finger: 'thumb', view: 'top', name: 'Thumb from above', hint: 'Coin just above the nail, thumb flat on the table.' },
   { id: 'middleTop', finger: 'middle', view: 'top', name: 'Middle finger from above', hint: 'Coin just above the nail, other fingers out of frame.' },
-  { id: 'fingersEnd', finger: 'middle', view: 'end', name: 'Four fingers end-on', hint: 'Hand flat, fingers slightly spread, tips toward the screen.' },
+  { id: 'middleEnd', finger: 'middle', view: 'end', name: 'Middle finger end-on', hint: 'Hand flat, middle fingertip in the outline, tip toward the screen.' },
   { id: 'thumbEnd', finger: 'thumb', view: 'end', name: 'Thumb end-on', hint: 'Thumb resting on the table, tip toward the screen.' }
 ];
 const OKC = '#2EE6A0';
@@ -826,17 +826,15 @@ function topGuide(W, H, finger) {
 }
 function endFraming() {
   const land = vp.clientWidth >= vp.clientHeight;
-  cam.zoom = land ? 2.5 : 2; cam.focus = { x: .5, y: land ? .74 : .78 };
+  /* one fingertip only, so the preview can be magnified more without changing the distance */
+  cam.zoom = land ? 4 : 3; cam.focus = { x: .5, y: land ? .74 : .78 };
 }
-function endGuide(W, H, n) {
-  const land = W >= H, total = land ? 0.5 * W : 0.76 * W, fw = total / 4.9, gap = fw * 0.3, zh = fw * 0.8;
-  const ty = H * 0.6, zones = [];
-  if (n === 4) { let x = (W - total) / 2; for (let i = 0; i < 4; i++) { zones.push({ x0: x, x1: x + fw, y0: ty - zh, y1: ty }); x += fw + gap; } }
-  else { const tw = fw * 1.3; zones.push({ x0: (W - tw) / 2, x1: (W + tw) / 2, y0: ty - zh * 1.15, y1: ty }); }
-  return { zones, ty, fw, zh };
+function endGuide(W, H, finger) {
+  /* one fingertip outline, sized so the hand sits 25 to 30 cm from the selfie camera */
+  const land = W >= H, fw = (land ? 0.8 * W : 1.14 * W) / 4.9, tw = fw * (finger === 'thumb' ? 1.3 : 1.1), zh = tw * 0.72;
+  const ty = H * (land ? 0.68 : 0.6), zones = [{ x0: (W - tw) / 2, x1: (W + tw) / 2, y0: ty - zh, y1: ty }];
+  return { zones, ty, fw: tw, zh };
 }
-/* index of the middle finger among the four zones as shown mirrored on screen */
-const middleZone = () => scanHand() === 'left' ? 2 : 1;
 const scrToVideo = (x, y) => ({ x: cam.crop.x0 + (cam.mirrored ? vp.clientWidth - x : x) / cam.crop.s, y: cam.crop.y0 + y / cam.crop.s });
 
 function setMsg(t, cls) { const m = $('#camMsg'); if (m.textContent !== t) m.textContent = t; m.className = 'cam-msg' + (cls ? ' ' + cls : ''); m.parentElement.hidden = !t; }
@@ -846,6 +844,7 @@ function camChrome(step, name, hint, shoot) {
 }
 function startLoop() {
   clearTimeout(loopT); cancelAnimationFrame(rafId);
+  $('#s-cam').classList.toggle('end', CS.kind === 'end');
   const tick = () => { if (!CS) return; try { analyse(); } catch (e) { console.error(e); } loopT = setTimeout(tick, 100); };
   const paint = () => { if (!CS) return; drawOv(); rafId = requestAnimationFrame(paint); };
   tick(); paint();
@@ -882,6 +881,7 @@ function liveTop(i) {
   setMsg('Place the coin in the circle');
   startLoop();
 }
+const endAsk = p => p.finger === 'thumb' ? 'Rest your thumb in the outline' : 'Rest your middle fingertip in the outline';
 async function liveEnd(i) {
   const p = PHOTOS[i];
   if (!cam.stream || !cam.mirrored) {
@@ -890,10 +890,10 @@ async function liveEnd(i) {
   cam.mirrored = true; endFraming(); layoutVideo();
   const now = performance.now();
   /* no time pressure: capture waits for a lined-up, still hand. A skip option appears after a while. */
-  CS = { kind: 'end', i, p, n: i === 2 ? 4 : 1, armAt: now + 2500, skipAt: now + S.set.timeout * 1000,
+  CS = { kind: 'end', i, p, armAt: now + 2500, skipAt: now + S.set.timeout * 1000,
     holdStart: 0, hold: 0, prev: null, ref: null, occ: [], forced: 0 };
   camChrome(`Photo ${i + 1} of 4`, p.name, p.hint, true);
-  setMsg(i === 2 ? 'Lay your fingertips on the outline' : 'Rest your thumb on the outline', 'big');
+  setMsg(endAsk(p), 'big');
   startLoop();
 }
 $('#camShoot').addEventListener('click', () => {
@@ -960,25 +960,19 @@ function analyse() {
   }
 
   /* end-on */
-  const g = endGuide(W, H, CS.n);
+  const g = endGuide(W, H, CS.p.finger);
   const rect = z => { const x0 = cam.mirrored ? W - z.x1 : z.x0, x1 = cam.mirrored ? W - z.x0 : z.x1; return [x0 * k, z.y0 * k, x1 * k, z.y1 * k]; };
   const zx0 = g.zones[0].x0, zx1 = g.zones[g.zones.length - 1].x1;
-  const band = rect({ x0: zx0, x1: zx1, y0: g.zones[0].y0 - g.zh * 0.75, y1: g.zones[0].y0 - g.zh * 0.2 });
   const all = rect({ x0: zx0, x1: zx1, y0: g.zones[0].y0 - g.zh, y1: g.ty });
   const hasPrev = CS.prev && CS.prev.length === gray.length;
   const moving = hasPrev ? V.meanAbsDiff(gray, CS.prev, aw, ah, ...all) : 99;
   CS.prev = gray;
-  if (!CS.ref) CS.ref = gray;
-  const useRef = CS.ref !== gray && CS.ref.length === gray.length;
   CS.occ = g.zones.map(z => { const r = rect({ x0: z.x0 + g.fw * 0.15, x1: z.x1 - g.fw * 0.15, y0: z.y0 + g.zh * 0.2, y1: z.y1 - g.zh * 0.1 });
-    const st = V.regionStats(d, aw, ah, ...r); return st.skin >= 0.45 || (useRef && V.meanAbsDiff(gray, CS.ref, aw, ah, ...r) >= 26); });
-  const bs = V.regionStats(d, aw, ah, ...band), above = bs.skin >= 0.5;
+    const st = V.regionStats(d, aw, ah, ...r); return st.skin >= 0.45; });
   const nOcc = CS.occ.filter(Boolean).length, allOcc = nOcc === CS.occ.length;
   let ok = false, msg;
   if (CS.forced) ok = true;
-  else if (!nOcc) msg = CS.n === 4 ? 'Lay your fingertips on the outline' : 'Rest your thumb on the outline';
-  else if (!allOcc) msg = 'Line up all four fingertips';
-  else if (above) msg = 'Slide your hand back a little';
+  else if (!allOcc) msg = endAsk(CS.p);
   else if (moving > 5 || now < CS.armAt) msg = 'Hold still';
   else ok = true;
   if (ok) {
@@ -1007,14 +1001,14 @@ function drawOv() {
     stroke(CS.fingerOk && CS.coinOk ? OKC : '#fff', 3, CS.fingerOk && CS.coinOk ? null : [8, 8]);
     if (CS.hold > 0) { c.beginPath(); c.arc(g.cx, g.cy, g.r + 9, -Math.PI / 2, -Math.PI / 2 + CS.hold * 2 * Math.PI); stroke(OKC, 6); }
   } else {
-    const g = endGuide(W, H, CS.n), mz = middleZone();
+    const g = endGuide(W, H, CS.p.finger);
     c.beginPath(); c.moveTo(W * 0.17, g.ty); c.lineTo(W * 0.83, g.ty); stroke('rgba(255,255,255,.8)', 2);
     if (CS.hold > 0) { const hw = W * 0.33 * CS.hold; c.beginPath(); c.moveTo(W / 2 - hw, g.ty); c.lineTo(W / 2 + hw, g.ty); stroke(OKC, 6); }
     g.zones.forEach((z, i) => {
       const w = z.x1 - z.x0, on = !!CS.occ[i];
       c.beginPath(); c.moveTo(z.x0, z.y1); c.lineTo(z.x0, z.y0 + w * 0.45); c.ellipse((z.x0 + z.x1) / 2, z.y0 + w * 0.45, w / 2, w * 0.45, 0, Math.PI, 0); c.lineTo(z.x1, z.y1);
       stroke(on ? OKC : '#fff', on ? 4 : 3, on ? null : [8, 8]);
-      if (CS.n === 4 && i === mz) { c.font = '600 14px "Familjen Grotesk",system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.shadowColor = '#000'; c.shadowBlur = 4; c.fillText('middle', (z.x0 + z.x1) / 2, z.y0 - 10); c.shadowBlur = 0; }
+      c.font = '600 14px "Familjen Grotesk",system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.shadowColor = '#000'; c.shadowBlur = 4; c.fillText(CS.p.finger === 'thumb' ? 'thumb' : 'middle finger', (z.x0 + z.x1) / 2, z.y0 - 10); c.shadowBlur = 0;
     });
   }
 }
@@ -1031,7 +1025,7 @@ function capture() {
     shot.hint = { x: ctr.x, y: ctr.y, r: src.r / cam.crop.s };
     const fz = scrToVideo(g.cx, g.fy0 + g.fw * 0.55); shot.fingerHint = fz;
   } else {
-    const g = endGuide(W, H, cs.n), z = g.zones[cs.n === 4 ? middleZone() : 0];
+    const g = endGuide(W, H, cs.p.finger), z = g.zones[0];
     const a = scrToVideo(z.x0, z.y0), b = scrToVideo(z.x1, z.y1);
     shot.zone = { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: a.y, y1: b.y };
   }
@@ -1066,7 +1060,7 @@ function afterCapture(i, cv) {
   if (cv) { const z = S.shots[p.id].zone; thumbOf(cv, { x: (z.x0 + z.x1) / 2, y: (z.y0 + z.y1) / 2, f: 0.3 }); } else thumbOf(null);
   if (single) { card(isDef ? 'Photo skipped' : 'Photo taken', isDef ? 'We’ll use an average curve for this nail.' : 'Pick up your phone to continue.', 'Continue', () => { camStop(); backToMark(); }, () => liveEnd(i)); return; }
   if (i === 2) {
-    card(isDef ? 'Fingers skipped' : 'Fingers captured', (isDef ? 'We’ll use an average curve for them. ' : '') + 'Next is your thumb. Tap when you’re ready.', 'Next: thumb', () => liveEnd(3), () => liveEnd(2));
+    card(isDef ? 'Middle finger skipped' : 'Middle finger captured', (isDef ? 'We’ll use an average curve for it. ' : '') + 'Next is your thumb. Tap when you’re ready.', 'Next: thumb', () => liveEnd(3), () => liveEnd(2));
     return;
   }
   card('All four photos done', isDef ? 'Thumb skipped, so we’ll use an average curve for it. Pick up your phone.' : 'Pick up your phone to continue.', 'Continue', () => { camStop(); startMarks(); }, () => liveEnd(3));
@@ -1079,7 +1073,7 @@ let shotIdx = 0;
 function photoShot(i) {
   shotIdx = i; const p = PHOTOS[i];
   $('#shotWhere').textContent = `Photo ${i + 1} of 4`; $('#shotTitle').textContent = p.name;
-  $('#shotIllus').innerHTML = p.view === 'top' ? ILL.top(p.finger) : ILL.end(i === 2 ? 4 : 1);
+  $('#shotIllus').innerHTML = p.view === 'top' ? ILL.top(p.finger) : ILL.end(1);
   const hand = scanHand();
   $('#shotText').textContent = p.view === 'top'
     ? `Lay the coin on a table and your ${hand} ${p.finger === 'thumb' ? 'thumb' : 'middle finger'} flat just below it. Hold the phone level, about 12 cm above, and keep the coin and nail sharp.`
@@ -1284,8 +1278,8 @@ function setMarkMode(mode) {
       c.lineWidth = 4.5; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
     };
     const z = shot.zone; stage.fit((z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2 - (z.x1 - z.x0) * 0.1, (z.x1 - z.x0) * 2.6);
-    const which = p.id === 'fingersEnd' ? 'middle finger (marked on the outline during the photo)' : 'thumb';
-    $('#mkText').textContent = `Find the nail of your ${which}. Put the pink handles on its left and right edges and the purple handle on the highest point of the nail between them.`;
+    const which = p.finger === 'thumb' ? 'thumb' : 'middle finger';
+    $('#mkText').textContent = `This is the nail of your ${which}, seen from the front. Put the pink handles on its left and right edges and the purple handle on the highest point of the nail between them.`;
     $('#mkNext').textContent = last ? 'Work out my size' : 'Next photo';
     warn('');
     var read = () => { const cu = V.curveFromMarks(m.L, m.A, m.R); $('#mkLabel').textContent = 'Curve height as a share of the width'; $('#mkValue').textContent = cu ? Math.round(cu.k * 100) + '%' : ''; };
@@ -1312,7 +1306,7 @@ function calculate() {
   show('s-calc'); readSettings();
   const out = { fingers: {}, lowConf: [] };
   for (const f of ['middle', 'thumb']) {
-    const top = S.shots[f === 'middle' ? 'middleTop' : 'thumbTop'], end = S.shots[f === 'middle' ? 'fingersEnd' : 'thumbEnd'];
+    const top = S.shots[f === 'middle' ? 'middleTop' : 'thumbTop'], end = S.shots[f === 'middle' ? 'middleEnd' : 'thumbEnd'];
     const coin = coinById(top.coinId), ppm = 2 * top.coin.r / coin.d, raw = dist(top.nail.L, top.nail.R) / ppm;
     const fpx = Math.max(top.canvas.width, top.canvas.height) / 2 / Math.tan(S.set.fov * Math.PI / 360), camDist = fpx / ppm;
     const dh = (f === 'thumb' ? S.set.hT : S.set.hF) - S.set.hCoin, factor = S.set.corr ? clamp(1 - dh / camDist, 0.85, 1) : 1, chord = raw * factor;
