@@ -107,7 +107,13 @@ ol.steps li{margin-bottom:8px}
 .cam-msg.go{background:#1DB07A;color:#fff}
 .cam-msg.big{font-size:26px;padding:12px 22px}
 .cam-hint{font-size:15px;margin:0 0 6px;opacity:.92}
-.cam-shoot{background:none;border:0;color:#fff;text-decoration:underline;text-underline-offset:3px;font-size:15px;padding:8px}
+.shoot{display:inline-flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px}
+.cam-shoot{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:rgba(0,0,0,.25);padding:4px;display:block}
+.cam-shoot i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#fff;color:#251B36}
+.cam-shoot:active i{background:#E7E1F4}
+.cam-shoot svg{width:30px;height:30px}
+.shoot span{font-size:14px;font-weight:600}
+.cam-skip{display:block;margin:8px auto 0;background:rgba(0,0,0,.45);border:1.5px solid #fff;color:#fff;border-radius:10px;font-size:15px;font-weight:600;padding:8px 14px}
 .cam-card{position:absolute;z-index:3;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:456px;margin:0 auto;
   background:var(--surface);color:var(--ink);border-radius:18px;padding:16px}
 .cam-card h2{margin:0 0 6px;font-size:21px}
@@ -123,7 +129,8 @@ ol.steps li{margin-bottom:8px}
 .cam.land .cam-msg{margin:0}
 .cam.land .cam-msg.big{font-size:22px;padding:8px 18px}
 .cam.land .cam-hint{font-size:14px;margin:0}
-.cam.land .cam-shoot{padding:4px 8px}
+.cam.land .shoot{position:fixed;right:calc(env(safe-area-inset-right,0px) + 22px);top:50%;transform:translateY(-50%);margin:0}
+.cam.land .cam-skip{position:fixed;left:calc(env(safe-area-inset-left,0px) + 16px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin:0}
 .cam.land::after{height:110px}
 
 /* marking */
@@ -201,7 +208,7 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
     <div class="field"><label for="setHF">Nail edge height, fingers, mm</label><input id="setHF" type="number" step="0.5" value="7.5"></div>
     <div class="field"><label for="setHT">Nail edge height, thumb, mm</label><input id="setHT" type="number" step="0.5" value="9.5"></div>
     <div class="field"><label for="setFov">Camera field of view, long side, degrees</label><input id="setFov" type="number" step="1" value="66"></div>
-    <div class="field"><label for="setTO">End-on photo time limit, seconds</label><input id="setTO" type="number" step="1" value="20"></div>
+    <div class="field"><label for="setTO">Offer to skip an end-on photo after, seconds</label><input id="setTO" type="number" step="1" value="20"></div>
   </details>
 </section>
 
@@ -255,7 +262,7 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
   <ol class="steps">
     <li>Lean the phone sideways against a mug.</li>
     <li>Lay your <span data-hand></span> hand flat, fingertips 25 to 30 cm from the phone.</li>
-    <li>Watch the screen. Both photos are taken for you. No coin needed.</li>
+    <li>Watch the screen. Each photo is taken once your hand is lined up and still. Take your time. No coin needed.</li>
   </ol>
   <p class="small">If the picture doesn’t turn with the phone, switch off rotation lock first.</p>
   <div class="actions"><button class="btn" id="propGo" type="button">Start the selfie camera</button></div>
@@ -348,7 +355,11 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div class="cam-bottom" id="camBottom">
     <div><span class="cam-msg" id="camMsg" role="status" aria-live="polite"></span></div>
     <p class="cam-hint" id="camHint"></p>
-    <button class="cam-shoot" id="camShoot" type="button">Take the photo now</button>
+    <div class="shoot" id="camShootBox">
+      <button class="cam-shoot" id="camShoot" type="button" aria-label="Take the photo now"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/></svg></i></button>
+      <span>Take photo</span>
+    </div>
+    <button class="cam-skip" id="camSkip" type="button" hidden>Skip this photo</button>
   </div>
   <div class="cam-card" id="lightCard" hidden>
     <h2>Check the light</h2>
@@ -818,7 +829,7 @@ const scrToVideo = (x, y) => ({ x: cam.crop.x0 + (cam.mirrored ? vp.clientWidth 
 function setMsg(t, cls) { const m = $('#camMsg'); if (m.textContent !== t) m.textContent = t; m.className = 'cam-msg' + (cls ? ' ' + cls : ''); m.parentElement.hidden = !t; }
 function camChrome(step, name, hint, shoot) {
   $('#camStep').textContent = step; $('#camName').textContent = name; $('#camHint').textContent = hint || '';
-  $('#camShoot').hidden = !shoot; $('#camBottom').hidden = false; $('#lightCard').hidden = true; $('#doneCard').hidden = true;
+  $('#camShootBox').hidden = !shoot; $('#camSkip').hidden = true; $('#camBottom').hidden = false; $('#lightCard').hidden = true; $('#doneCard').hidden = true;
 }
 function startLoop() {
   clearTimeout(loopT); cancelAnimationFrame(rafId);
@@ -864,18 +875,20 @@ async function liveEnd(i) {
     try { cam.mirrored = true; endFraming(); await camStart('user'); } catch (e) { cameraUnavailable(); return; }
   }
   cam.mirrored = true; endFraming(); layoutVideo();
-  const now = performance.now(), lead = S.retake != null || i === 2 ? 5000 : 3500;
-  CS = { kind: 'end', i, p, n: i === 2 ? 4 : 1, t0: now, leadUntil: now + lead, deadline: now + lead + S.set.timeout * 1000,
-    holdStart: 0, hold: 0, prev: null, ref: null, occ: [], needMotion: i === 3 && S.retake == null, forced: 0 };
+  const now = performance.now();
+  /* no time pressure: capture waits for a lined-up, still hand. A skip option appears after a while. */
+  CS = { kind: 'end', i, p, n: i === 2 ? 4 : 1, armAt: now + 2500, skipAt: now + S.set.timeout * 1000,
+    holdStart: 0, hold: 0, prev: null, ref: null, occ: [], forced: 0 };
   camChrome(`Photo ${i + 1} of 4`, p.name, p.hint, true);
-  setMsg('Get your hand in position', 'big');
+  setMsg(i === 2 ? 'Lay your fingertips on the outline' : 'Rest your thumb on the outline', 'big');
   startLoop();
 }
 $('#camShoot').addEventListener('click', () => {
   if (!CS) return;
   if (CS.kind === 'top') capture();
-  else if (CS.kind === 'end') { CS.forced = performance.now(); CS.leadUntil = 0; }
+  else if (CS.kind === 'end' && !CS.forced) CS.forced = performance.now();
 });
+$('#camSkip').addEventListener('click', () => { if (CS && CS.kind === 'end' && !CS.paused) skipEnd(); });
 
 function analyse() {
   if (!cam.crop || video.readyState < 2 || CS.paused) return;
@@ -942,8 +955,6 @@ function analyse() {
   const hasPrev = CS.prev && CS.prev.length === gray.length;
   const moving = hasPrev ? V.meanAbsDiff(gray, CS.prev, aw, ah, ...all) : 99;
   CS.prev = gray;
-  if (hasPrev && moving > 8) CS.needMotion = false;
-  if (now < CS.leadUntil) { setMsg('Get your hand in position', 'big'); CS.occ = []; return; }
   if (!CS.ref) CS.ref = gray;
   const useRef = CS.ref !== gray && CS.ref.length === gray.length;
   CS.occ = g.zones.map(z => { const r = rect({ x0: z.x0 + g.fw * 0.15, x1: z.x1 - g.fw * 0.15, y0: z.y0 + g.zh * 0.2, y1: z.y1 - g.zh * 0.1 });
@@ -952,22 +963,19 @@ function analyse() {
   const nOcc = CS.occ.filter(Boolean).length, allOcc = nOcc === CS.occ.length;
   let ok = false, msg;
   if (CS.forced) ok = true;
-  else if (CS.needMotion) msg = 'Now rest your thumb on the outline';
   else if (!nOcc) msg = CS.n === 4 ? 'Lay your fingertips on the outline' : 'Rest your thumb on the outline';
   else if (!allOcc) msg = 'Line up all four fingertips';
   else if (above) msg = 'Slide your hand back a little';
-  else if (moving > 5) msg = 'Hold still';
+  else if (moving > 5 || now < CS.armAt) msg = 'Hold still';
   else ok = true;
   if (ok) {
     if (!CS.holdStart) CS.holdStart = CS.forced || now;
-    CS.hold = clamp((now - CS.holdStart) / 2500, 0, 1);
-    setMsg(String(Math.max(1, Math.ceil(3 * (1 - CS.hold)))), 'go big'); $('#camHint').textContent = 'Hold still';
+    CS.hold = clamp((now - CS.holdStart) / (CS.forced ? 2000 : 1500), 0, 1);
+    setMsg(CS.forced ? 'Hold still, taking the photo' : 'Hold still', 'go big');
     if (CS.hold >= 1) capture();
   } else {
-    CS.holdStart = 0; CS.hold = 0;
-    const left = Math.ceil((CS.deadline - now) / 1000);
-    if (left <= 0) { endTimeout(); return; }
-    setMsg(msg, 'big'); $('#camHint').textContent = `${CS.p.hint} Using an average curve in ${left} s if we can’t line up.`;
+    CS.holdStart = 0; CS.hold = 0; setMsg(msg, 'big');
+    if (now > CS.skipAt) $('#camSkip').hidden = false;
   }
 }
 
@@ -987,7 +995,8 @@ function drawOv() {
     if (CS.hold > 0) { c.beginPath(); c.arc(g.cx, g.cy, g.r + 9, -Math.PI / 2, -Math.PI / 2 + CS.hold * 2 * Math.PI); stroke(OKC, 6); }
   } else {
     const g = endGuide(W, H, CS.n), mz = middleZone();
-    c.beginPath(); c.moveTo(W * 0.06, g.ty); c.lineTo(W * 0.94, g.ty); stroke('rgba(255,255,255,.8)', 2);
+    c.beginPath(); c.moveTo(W * 0.17, g.ty); c.lineTo(W * 0.83, g.ty); stroke('rgba(255,255,255,.8)', 2);
+    if (CS.hold > 0) { const hw = W * 0.33 * CS.hold; c.beginPath(); c.moveTo(W / 2 - hw, g.ty); c.lineTo(W / 2 + hw, g.ty); stroke(OKC, 6); }
     g.zones.forEach((z, i) => {
       const w = z.x1 - z.x0, on = !!CS.occ[i];
       c.beginPath(); c.moveTo(z.x0, z.y1); c.lineTo(z.x0, z.y0 + w * 0.45); c.ellipse((z.x0 + z.x1) / 2, z.y0 + w * 0.45, w / 2, w * 0.45, 0, Math.PI, 0); c.lineTo(z.x1, z.y1);
@@ -1016,7 +1025,7 @@ function capture() {
   S.shots[cs.p.id] = shot; setMsg('');
   afterCapture(cs.i, cv);
 }
-function endTimeout() {
+function skipEnd() {
   const cs = CS; cs.paused = true; S.shots[cs.p.id] = { status: 'default' }; setMsg('');
   afterCapture(cs.i, null);
 }
@@ -1042,15 +1051,12 @@ function afterCapture(i, cv) {
   }
   const isDef = S.shots[p.id].status === 'default';
   if (cv) { const z = S.shots[p.id].zone; thumbOf(cv, { x: (z.x0 + z.x1) / 2, y: (z.y0 + z.y1) / 2, f: 0.3 }); } else thumbOf(null);
-  if (single) { card(isDef ? 'No clear photo' : 'Photo taken', isDef ? 'We’ll use an average curve for this nail.' : 'Pick up your phone to continue.', 'Continue', () => { camStop(); backToMark(); }, () => liveEnd(i)); return; }
+  if (single) { card(isDef ? 'Photo skipped' : 'Photo taken', isDef ? 'We’ll use an average curve for this nail.' : 'Pick up your phone to continue.', 'Continue', () => { camStop(); backToMark(); }, () => liveEnd(i)); return; }
   if (i === 2) {
-    /* hands-free: move straight on to the thumb */
-    $('#doneCard').hidden = true; $('#camBottom').hidden = false; $('#camShoot').hidden = true; $('#camHint').textContent = '';
-    setMsg(isDef ? 'No clear photo. Now your thumb.' : 'Fingers done. Now your thumb.', 'big');
-    setTimeout(() => { if ($('#s-cam').classList.contains('on') && cam.stream) liveEnd(3); }, 2600);
+    card(isDef ? 'Fingers skipped' : 'Fingers captured', (isDef ? 'We’ll use an average curve for them. ' : '') + 'Next is your thumb. Tap when you’re ready.', 'Next: thumb', () => liveEnd(3), () => liveEnd(2));
     return;
   }
-  card('All four photos done', isDef ? 'We couldn’t get a clear thumb photo, so we’ll use an average curve. Pick up your phone.' : 'Pick up your phone to continue.', 'Continue', () => { camStop(); startMarks(); }, () => liveEnd(3));
+  card('All four photos done', isDef ? 'Thumb skipped, so we’ll use an average curve for it. Pick up your phone.' : 'Pick up your phone to continue.', 'Continue', () => { camStop(); startMarks(); }, () => liveEnd(3));
 }
 function openProp() { $('#propIllus').innerHTML = ILL.prop(); show('s-prop'); }
 $('#propGo').addEventListener('click', () => liveEnd(S.retake != null ? S.retake : 2));
