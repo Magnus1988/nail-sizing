@@ -177,6 +177,24 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
 .grid10 input{width:100%;height:46px;border-radius:10px;border:1.5px solid var(--hair);background:var(--surface);padding:0 8px;font-size:17px;text-align:center}
 .grid10 .nm{font-weight:600}
 .grid10 .nm small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.camhand{width:56px;height:58px;color:#fff;flex:none}
+.camhand svg{display:block;width:100%;height:100%}
+.donehead{font-weight:700;color:var(--ok);margin:0 0 8px;font-size:17px}
+.nextrow{display:flex;gap:14px;align-items:center;margin:0 0 14px}
+.nextrow h2{margin:0 0 2px;font-size:24px}
+.handicon{width:112px;height:117px;flex:none;color:var(--ink)}
+.handicon svg{display:block;width:100%;height:100%}
+.five{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 10px}
+.five label{font-size:13px;color:var(--muted)}
+.five input,.guide input{width:100%;height:42px;border-radius:10px;border:1.5px solid var(--hair);background:var(--surface);padding:0 4px;font-size:15px;text-align:center}
+.guide{display:grid;grid-template-columns:22px repeat(5,1fr);gap:6px;align-items:center;margin:0 0 8px}
+.guide .hd{font-size:12px;color:var(--muted);text-align:center}
+.sizebig .letter.word{font-size:64px;letter-spacing:-0.03em;line-height:1}
+.rvgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rvcard{border:1px solid var(--hair);background:var(--surface);border-radius:16px;padding:10px}
+.rvcard .rvc{width:100%;height:auto;aspect-ratio:1;display:block;margin-bottom:8px}
+table.kv.tight td,table.kv.tight th{font-size:13px;padding:5px 3px}
+table.kv.tight td:not(:first-child),table.kv.tight th:not(:first-child){text-align:right}
 .cam.end .cam-bottom>div:first-child{top:calc(env(safe-area-inset-top,0px) + 100px)}
 </style>
 </head>
@@ -214,11 +232,13 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
 
   <details class="tools">
     <summary>Test tools</summary>
-    <h2>Try the sizing rules without photos</h2>
-    <p class="small">Type widths measured along the curve of the nail.</p>
-    <div class="field"><label for="tMid">Middle nail, mm</label><input id="tMid" type="number" step="0.1" value="12.4" inputmode="decimal"></div>
-    <div class="field"><label for="tThumb">Thumb nail, mm</label><input id="tThumb" type="number" step="0.1" value="15.6" inputmode="decimal"></div>
+    <h2>Try the sizing rule without photos</h2>
+    <p class="small">Type the width of each nail along its curve, in mm.</p>
+    <div class="five" id="tNails"></div>
     <button class="btn soft" id="tRun" type="button">Show the recommendation</button>
+    <h2>Size guide: tip widths in mm</h2>
+    <div class="guide" id="setGuide"></div>
+    <p class="small">Thumb and middle come from your size guide. Index, ring and pinky are placeholders until you enter your own.</p>
     <h2>Assumptions</h2>
     <div class="field"><label for="setCountry">Shop country (sets the default coin)</label><select id="setCountry"></select></div>
     <div class="field"><label for="setShare">Recommend S, M or L when at least this share of nails fits one size, %</label><input id="setShare" type="number" step="5" value="70"></div>
@@ -229,7 +249,7 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
     <div class="field"><label for="setCalT">Calibration factor, thumb</label><input id="setCalT" type="number" step="0.01" value="1.03"></div>
     <p class="small">The five curve levels multiply the straight width by 1.20, 1.26, 1.33, 1.42 and 1.52. Calibration multiplies the result again. All of these are anchored on one tape-measured hand, so treat them as provisional.</p>
     <div class="field"><label for="setFov">Camera field of view, long side, degrees</label><input id="setFov" type="number" step="1" value="66"></div>
-    <div class="field"><label for="setTO">Offer to skip a front photo after, seconds</label><input id="setTO" type="number" step="1" value="20"></div>
+    <div class="field"><label for="setTO">Offer to skip a fingertip photo after, seconds</label><input id="setTO" type="number" step="1" value="20"></div>
   </details>
 </section>
 
@@ -256,8 +276,8 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
 <!-- camera permission -->
 <section class="screen" id="s-allow">
   <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Camera</span></header>
-  <h1>Allow your camera</h1>
-  <p class="lead">We check the light, then take four photos of your <span data-hand></span> hand: two from above with the coin, two from the front without it. In this test version the photos never leave your browser.</p>
+  <h1>Seven photos of your <span data-hand></span> hand</h1>
+  <p class="lead">One of each nail from above with the coin, then two of your fingertips without it. We check the light first.</p>
   <div class="illus" id="allowIllus"></div>
   <div class="note warn" id="allowFail" hidden>Live camera isn’t available in this window. You can still test with your phone’s camera app or saved photos. On-screen guidance and automatic capture are off in that mode.</div>
   <div class="actions">
@@ -266,16 +286,16 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
   </div>
 </section>
 
-<!-- photos from the front -->
+<!-- fingertip photos -->
 <section class="screen" id="s-front">
-  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Photos 3 and 4</span></header>
+  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Photos 6 and 7</span></header>
   <h1>Take the coin away</h1>
-  <p class="lead">The next two photos look at your nail from the front, to read how curved it is. They need no coin.</p>
+  <p class="lead">The last two photos show your nails from the fingertip end, so we can see how curved they are. No coin and no table needed.</p>
   <div class="illus" id="frontIllus"></div>
   <ol class="steps">
     <li>Put the coin aside.</li>
-    <li>Lay your <span data-hand></span> hand flat with the fingertips at the edge of the table, pointing toward you.</li>
-    <li>Hold the phone just off the edge, with the camera level with your fingertip and 10 to 15 cm away.</li>
+    <li>Hold your <span data-hand></span> hand up in front of you, back of the hand facing up.</li>
+    <li>Point your thumb straight at the camera, 10 to 15 cm away, so you look at the tip with the nail on top. Then do the same with your four fingers held together.</li>
   </ol>
   <div class="actions"><button class="btn" id="frontGo" type="button">The coin is away: continue</button></div>
 </section>
@@ -293,13 +313,13 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
   <input type="file" id="fileIn" accept="image/*" hidden>
 </section>
 
-<!-- review what was measured -->
+<!-- shown only when a reading is uncertain -->
 <section class="screen" id="s-review">
   <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Check</span></header>
-  <h1>Check what we measured</h1>
-  <p class="lead" id="rvLead"></p>
+  <h1 id="rvTitle"></h1>
+  <p class="lead">The white line should run from the left edge of the nail to the right edge. If it does, leave it. If not, tap Adjust.</p>
   <div id="rvBody"></div>
-  <div class="actions"><button class="btn" id="rvGo" type="button">Looks right: show my size</button></div>
+  <div class="actions"><button class="btn" id="rvGo" type="button">The lines look right</button></div>
 </section>
 
 <!-- adjust by hand -->
@@ -312,63 +332,29 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
     <canvas id="stage" aria-label="Photo with draggable markers"></canvas>
     <div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">−</button></div>
   </div>
-  <div class="readout"><span id="mkLabel"></span><b id="mkValue"></b></div>
   <div class="actions">
     <button class="btn" id="mkNext" type="button"></button>
     <button class="link" id="mkCoinLink" type="button">The circle on the coin looks wrong</button>
   </div>
 </section>
 
-<!-- calculating -->
+<!-- reading the photos -->
 <section class="screen" id="s-calc">
   <div class="spin" aria-hidden="true"></div>
-  <p style="text-align:center" role="status">Working out your size</p>
+  <p style="text-align:center" role="status">Reading your photos</p>
 </section>
 
-<!-- result -->
+<!-- one recommendation -->
 <section class="screen" id="s-result">
   <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Your size</span></header>
-  <p class="small" style="margin-top:8px">We recommend</p>
-  <div class="sizebig"><span class="letter" id="resLetter"></span><span class="extra" id="resExtra"></span></div>
-  <p id="resWhy"></p>
-  <div class="note warn" id="resConf" hidden></div>
-  <div class="ruler" id="rulMid"></div>
-  <div class="ruler" id="rulThumb"></div>
-  <h2>Final measurements</h2>
-  <div id="resFinal"></div>
+  <p class="small" style="margin-top:8px" id="resKicker">We recommend</p>
+  <div class="sizebig"><span class="letter" id="resLetter"></span></div>
+  <p id="resWhy" style="font-size:19px"></p>
   <div class="actions">
     <button class="btn" id="resAdd" type="button"></button>
-    <button class="btn second" id="resCustom" type="button">Order a custom set instead</button>
-    <button class="link" id="resAgain" type="button">Scan again</button>
+    <button class="btn second" id="resAgain" type="button">Scan again</button>
   </div>
-  <details class="more"><summary>Measurement details</summary><div id="resDetails"></div></details>
-</section>
-
-<!-- custom set -->
-<section class="screen" id="s-custom">
-  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Custom set</span></header>
-  <h1 id="cuTitle">Your custom set</h1>
-  <p id="cuLead"></p>
-  <div class="grid10" id="cuGrid"></div>
-  <p class="small" id="cuHint">Width along the curve of each nail, in mm.</p>
-  <div class="note warn" id="cuWarn" hidden></div>
-  <div class="actions">
-    <button class="btn" id="cuGo" type="button">Review final measurements</button>
-    <button class="btn second" id="cuScan" type="button"></button>
-  </div>
-  <details class="more" id="cuMore"><summary>Measurement details</summary><div id="cuDetails"></div></details>
-</section>
-
-<!-- final measurements for a custom set -->
-<section class="screen" id="s-final">
-  <header class="bar"><button class="txtbtn" data-close type="button">Close</button><span class="where">Custom set</span></header>
-  <h1>Final measurements</h1>
-  <p class="lead">Your set is made to these widths, measured along the curve of each nail.</p>
-  <div id="fiTable"></div>
-  <div class="actions">
-    <button class="btn" id="fiAdd" type="button">Add custom set to cart</button>
-    <button class="btn second" id="fiBack" type="button">Change measurements</button>
-  </div>
+  <details class="more"><summary>Shop view: not shown to customers</summary><div id="resDetails"></div></details>
 </section>
 </div>
 
@@ -378,7 +364,7 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
   <div class="cam-top">
     <button class="txtbtn" id="camClose" type="button">Close</button>
     <div class="cam-title"><span id="camStep"></span><strong id="camName"></strong></div>
-    <span style="width:56px"></span>
+    <div class="camhand" id="camHand"></div>
   </div>
   <div class="cam-bottom" id="camBottom">
     <div><span class="cam-msg" id="camMsg" role="status" aria-live="polite"></span></div>
@@ -398,10 +384,11 @@ details.more summary{cursor:pointer;font-weight:600;padding:4px 0}
     </div>
   </div>
   <div class="cam-card" id="doneCard" hidden>
-    <div class="thumbrow"><canvas id="doneThumb" width="168" height="168"></canvas><div><h2 id="doneTitle"></h2><p id="doneText" style="margin:0"></p></div></div>
+    <p class="donehead" id="doneHead"></p>
+    <div class="nextrow"><div class="handicon" id="doneHand"></div><div><p class="small" style="margin:0">Next</p><h2 id="doneTitle"></h2><p id="doneText" style="margin:0"></p></div></div>
     <div class="actions">
       <button class="btn" id="doneNext" type="button"></button>
-      <button class="btn second" id="doneRetake" type="button">Retake</button>
+      <button class="btn second" id="doneRetake" type="button"></button>
     </div>
   </div>
 </section>
@@ -652,10 +639,11 @@ const V = (() => {
     for (let y = Math.max(0, y0); y < h - need; y++) { let okc = true; for (let j = 0; j < need; j++) if (xl[y + j] < 0 || xr[y + j] - xl[y + j] < minW) { okc = false; break; } if (okc) { tip = y; break; } }
     if (tip < 0) return fail('no finger');
     while (tip > y0 && xl[tip - 1] >= 0 && xr[tip - 1] - xl[tip - 1] > 1.5 * ppm) tip--;
-    const ya = Math.round(tip + (finger === 'thumb' ? 4.5 : 3.5) * ppm), yb = Math.min(h - 4, Math.round(tip + (finger === 'thumb' ? 10 : 8) * ppm));
+    const BD = finger === 'thumb' ? [4.5, 10, 5.5] : finger === 'pinky' ? [3, 7, 3.6] : [3.5, 8, 4.5];
+    const ya = Math.round(tip + BD[0] * ppm), yb = Math.min(h - 4, Math.round(tip + BD[1] * ppm));
     if (yb - ya < 2 * ppm) return fail('finger cut off');
     const G = (x, y) => { let s = 0; for (let j = -2; j <= 2; j++) s += d[((y + j) * w + x) * 4 + 1]; return s / 5; };
-    const lo = Math.max(2, Math.round(0.8 * ppm)), hi = Math.round((finger === 'thumb' ? 5.5 : 4.5) * ppm), inn = Math.round(3 * ppm);
+    const lo = Math.max(2, Math.round(0.8 * ppm)), hi = Math.round(BD[2] * ppm), inn = Math.round(3 * ppm);
     const BIN = Math.max(1, ppm * 0.25), NBIN = Math.ceil((hi + 1) / BIN) + 1;
     const hist = { '-1': new Float32Array(NBIN), '1': new Float32Array(NBIN) };
     const grooves = (y, side) => {
@@ -670,7 +658,7 @@ const V = (() => {
     };
     const ws = []; let rows = 0;
     for (let y = ya; y <= yb; y++) {
-      if (xl[y] < 0) continue; const fw = xr[y] - xl[y]; if (fw < 8 * ppm || fw > 32 * ppm) continue; rows++; ws.push(fw);
+      if (xl[y] < 0) continue; const fw = xr[y] - xl[y]; if (fw < 7 * ppm || fw > 32 * ppm) continue; rows++; ws.push(fw);
       grooves(y, -1); grooves(y, 1);
     }
     if (rows < (yb - ya) * 0.6) return fail('finger outline unclear');
@@ -706,38 +694,72 @@ const V = (() => {
     return { ok: true, conf, L: { x: X0 + dL, y: yw }, R: { x: X0 + FW - dR, y: yw }, fingerW: FW, ratio };
   }
 
-  /* Curve of the nail from a front view. z: outline box in patch px, nailRatio: nail width over finger width from the top photo.
-     Uses the top edge of the fingertip silhouette, which is the nail surface. */
+  /* ---- curve of the nail from a fingertip view ---- */
+  /* top edge of the skin in each column: for a fingertip pointing at the camera this is the nail surface */
+  function topContour(d, w, h, yS, yE) {
+    const sk = (x, y) => { const i = (y * w + x) * 4; return isSkin(d[i], d[i + 1], d[i + 2]); };
+    const raw = new Float32Array(w).fill(-1); yS = Math.max(0, Math.round(yS)); yE = Math.min(h - 4, Math.round(yE));
+    for (let x = 0; x < w; x++) for (let y = yS; y < yE; y++) if (sk(x, y) && sk(x, y + 1) && sk(x, y + 2) && sk(x, y + 3)) { raw[x] = y; break; }
+    const top = new Float32Array(w);
+    for (let x = 0; x < w; x++) { const v = []; for (let j = -2; j <= 2; j++) { const t = raw[x + j]; if (t >= 0) v.push(t); } v.sort((a, b) => a - b); top[x] = raw[x] < 0 || !v.length ? -1 : v[v.length >> 1]; }
+    return top;
+  }
+  /* height of the curve over the nail width, for one fingertip spanning columns xa..xb */
+  function curveOfSpan(top, xa, xb, nailRatio) {
+    const Wf = xb - xa, mid = (xa + xb) / 2, chord = Math.max(0.6, Math.min(0.92, nailRatio || 0.8)) * Wf, xl = Math.round(mid - chord / 2), xr = Math.round(mid + chord / 2);
+    const avg = x => { let s = 0, n = 0; for (let j = -2; j <= 2; j++) { const t = top[x + j]; if (t >= 0) { s += t; n++; } } return n ? s / n : -1; };
+    const yl = avg(xl), yr = avg(xr); if (yl < 0 || yr < 0) return null;
+    const vals = []; for (let x = xl; x <= xr; x++) if (top[x] >= 0) vals.push(top[x]);
+    if (vals.length < 5) return null; vals.sort((a, b) => a - b);
+    return Math.max(0, Math.min(0.5, ((yl + yr) / 2 - vals[Math.floor(vals.length * 0.08)]) / chord));
+  }
+  /* split the contour into fingertips at gaps and at the valleys between touching fingers */
+  function fingerSpans(top, x0, x1, fwE) {
+    const spans = [], thr = fwE * 0.1, xe = Math.min(top.length - 1, Math.round(x1)); let st = -1, apex = 0, low = 0, lowX = 0;
+    const close = e => { if (st >= 0 && e - st >= fwE * 0.45) spans.push([st, e]); st = -1; };
+    for (let x = Math.max(0, Math.round(x0)); x <= xe; x++) {
+      const t = top[x];
+      if (t < 0) { close(x - 1); continue; }
+      if (st < 0) { st = x; apex = t; low = t; lowX = x; continue; }
+      if (t <= apex) { apex = t; low = t; lowX = x; }            /* still climbing to the top of this fingertip */
+      else if (t >= low) { low = t; lowX = x; }                   /* going down its far side */
+      else if (low - t > thr && low - apex > thr) { close(lowX); st = lowX; apex = t; low = t; lowX = x; }   /* climbing again: next fingertip */
+    }
+    close(xe);
+    return spans;
+  }
+  /* one fingertip inside the box z */
   function autoCurve(d, w, h, z, nailRatio) {
     const fail = why => ({ ok: false, why }), zw = z.x1 - z.x0;
-    const sk = (x, y) => { const i = (y * w + x) * 4; return isSkin(d[i], d[i + 1], d[i + 2]); };
-    const top = new Float32Array(w).fill(-1), yS = Math.max(0, Math.round(z.y0 - zw * 0.8)), yE = Math.min(h - 4, Math.round(z.y1));
-    for (let x = 0; x < w; x++) for (let y = yS; y < yE; y++) if (sk(x, y) && sk(x, y + 1) && sk(x, y + 2) && sk(x, y + 3)) { top[x] = y; break; }
-    const cx = Math.round((z.x0 + z.x1) / 2);
-    let ax = -1, ay = 1e9;
-    for (let x = Math.max(0, Math.round(cx - zw * 0.3)); x <= Math.min(w - 1, Math.round(cx + zw * 0.3)); x++) if (top[x] >= 0 && top[x] < ay) { ay = top[x]; ax = x; }
-    if (ax < 0) return fail('no fingertip');
-    const walk = dir => {
-      let x = ax, low = ay, lowX = ax;
-      for (;;) {
-        const nx = x + dir; if (nx < 0 || nx >= w || top[nx] < 0) return x;
-        const t = top[nx];
-        if (t - ay > zw * 0.6) return x;
-        if (t > low) { low = t; lowX = nx; } else if (low - t > zw * 0.07) return lowX;
-        x = nx;
-      }
-    };
-    const xa = walk(-1), xb = walk(1), Wf = xb - xa;
-    if (Wf < zw * 0.45 || Wf > zw * 2.4) return fail('fingertip outline unclear');
-    const mid = (xa + xb) / 2, chord = Math.max(0.6, Math.min(0.92, nailRatio || 0.8)) * Wf, xl = Math.round(mid - chord / 2), xr = Math.round(mid + chord / 2);
-    const avg = x => { let s = 0, n = 0; for (let j = -2; j <= 2; j++) { const t = top[x + j]; if (t >= 0) { s += t; n++; } } return n ? s / n : -1; };
-    const yl = avg(xl), yr = avg(xr); if (yl < 0 || yr < 0) return fail('nail edge outside the fingertip');
-    const vals = []; for (let x = xl; x <= xr; x++) if (top[x] >= 0) vals.push(top[x]);
-    vals.sort((a, b) => a - b); const apex = vals[Math.floor(vals.length * 0.08)];
-    return { ok: true, k: Math.max(0, Math.min(0.5, ((yl + yr) / 2 - apex) / chord)), xa, xb };
+    const top = topContour(d, w, h, z.y0 - zw * 0.8, z.y1), cx = (z.x0 + z.x1) / 2;
+    const spans = fingerSpans(top, 0, w - 1, zw).filter(s => s[1] - s[0] <= zw * 2.4);
+    let best = null; for (const s of spans) if (s[0] <= cx + zw * 0.3 && s[1] >= cx - zw * 0.3 && (!best || Math.abs((s[0] + s[1]) / 2 - cx) < Math.abs((best[0] + best[1]) / 2 - cx))) best = s;
+    if (!best) return fail('no fingertip');
+    const k = curveOfSpan(top, best[0], best[1], nailRatio); if (k == null) return fail('nail edge outside the fingertip');
+    return { ok: true, k, xa: best[0], xb: best[1] };
+  }
+  /* four fingertips side by side between x0 and x1; ratios in left-to-right order */
+  function autoCurve4(d, w, h, box, fwE, ratios) {
+    const top = topContour(d, w, h, box.y0, box.y1);
+    let spans = fingerSpans(top, box.x0, box.x1, fwE).filter(s => s[1] - s[0] <= fwE * 2.2);
+    if (spans.length !== 4) return { ok: false, why: 'found ' + spans.length + ' fingertips' };
+    const ks = spans.map((s, i) => curveOfSpan(top, s[0], s[1], ratios[i]));
+    return { ok: true, ks, spans };
   }
   /* five curve levels from the height-over-width ratio seen in the front photo */
   function curveLevel(k) { return k < 0.14 ? 1 : k < 0.19 ? 2 : k < 0.25 ? 3 : k < 0.31 ? 4 : 5; }
+
+  /* How many of the five nails each size fits. A tip fits when it is at most `wide` mm wider and at most `narrow` mm narrower than the nail. */
+  function fitSizes(nails, guide, wide, narrow) {
+    const r = v => Math.round(v * 10) / 10, out = {}; let best = null;
+    for (const size of Object.keys(guide)) {
+      const fits = {}; let n = 0, tight = 0;
+      for (const f of Object.keys(guide[size])) { const tip = guide[size][f], nail = r(nails[f]); const ok = tip >= r(nail - narrow) && tip <= r(nail + wide); fits[f] = ok; if (ok) n++; else if (tip < nail) tight++; }
+      out[size] = { n, tight, fits };
+      if (!best || n > out[best].n || (n === out[best].n && tight < out[best].tight)) best = size;
+    }
+    return { sizes: out, best };
+  }
 
   /* Size rules from the flow chart. Tips: middle 12, 13, 14 mm. Thumb 15, 16, 17 mm. */
   const RULES = { mid: { min: 11.0, max: 14.2, cuts: [12, 13] }, thumb: { min: 14.0, max: 17.2, cuts: [15, 16] } };
@@ -752,7 +774,7 @@ const V = (() => {
     return { fit: true, size: names[si], thumbSize: names[ti], same: si === ti, mid, thumb,
       thumbFlag: thumb < RULES.thumb.min ? 'narrow' : thumb > RULES.thumb.max ? 'wide' : null };
   }
-  return { toGray, houghCircle, fitCircle, refineCircle, lightMetrics, lightVerdict, lapVar, isSkin, regionStats, colourDist, meanAbsDiff, curveFromMarks, arcFromRadius, circleFrom3, pickSize, RULES, r1, autoNail, autoCurve, curveLevel };
+  return { toGray, houghCircle, fitCircle, refineCircle, lightMetrics, lightVerdict, lapVar, isSkin, regionStats, colourDist, meanAbsDiff, curveFromMarks, arcFromRadius, circleFrom3, pickSize, RULES, r1, autoNail, autoCurve, autoCurve4, curveLevel, fitSizes };
 })();
 </script>
 
@@ -764,6 +786,7 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const f1 = v => (Math.round(v * 10) / 10).toFixed(1);
+const cap = s => s[0].toUpperCase() + s.slice(1);
 
 /* ---------- data ---------- */
 const COINS = [
@@ -788,23 +811,24 @@ const coinById = id => COINS.find(c => c.id === id) || COINS[0];
 /* Five curve levels: width along the curve divided by the straight width seen from above.
    Level 3 is anchored on one tape-measured hand. Replace with calibration data. */
 const LEVELS = [{ n: 1, name: 'Flat', f: 1.20 }, { n: 2, name: 'Slight', f: 1.26 }, { n: 3, name: 'Medium', f: 1.33 }, { n: 4, name: 'Curved', f: 1.42 }, { n: 5, name: 'Steep', f: 1.52 }];
-/* Other nails as a share of the middle nail, from one scanned hand. Only used to prefill a custom set. */
-const NAIL_RATIO = { index: 0.92, ring: 0.93, pinky: 0.73 };
-const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
-const FNAME = { thumb: 'Thumb', index: 'Index', middle: 'Middle', ring: 'Ring', pinky: 'Pinky' };
+const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'], FOUR = ['index', 'middle', 'ring', 'pinky'];
+const LONG = { thumb: 'thumb', index: 'index finger', middle: 'middle finger', ring: 'ring finger', pinky: 'pinky' };
+/* finger outline widths for the camera guide, in mm */
+const GUIDE_W = { thumb: 20, index: 16, middle: 16.5, ring: 15.5, pinky: 13.5 };
+/* Tip widths per size. Thumb and middle are from the size guide; index, ring and pinky are placeholders. */
+const DEFAULT_GUIDE = { S: { thumb: 15, index: 11, middle: 12, ring: 11, pinky: 9 }, M: { thumb: 16, index: 12, middle: 13, ring: 12, pinky: 10 }, L: { thumb: 17, index: 13, middle: 14, ring: 13, pinky: 11 } };
 const PHOTOS = [
-  { id: 'thumbTop', finger: 'thumb', view: 'top', name: 'Thumb from above', hint: 'Coin just above the nail, thumb flat on the table.' },
-  { id: 'middleTop', finger: 'middle', view: 'top', name: 'Middle finger from above', hint: 'Coin just above the nail, other fingers out of frame.' },
-  { id: 'middleEnd', finger: 'middle', view: 'end', name: 'Middle finger from the front', hint: 'No coin. Fingertip in the outline, pointing at the camera.' },
-  { id: 'thumbEnd', finger: 'thumb', view: 'end', name: 'Thumb from the front', hint: 'No coin. Thumb tip in the outline, pointing at the camera.' }
+  ...FINGERS.map(f => ({ id: f + 'Top', finger: f, view: 'top', name: cap(LONG[f]) + ' from above', hint: `Coin just above the nail, ${LONG[f]} flat on the table.` })),
+  { id: 'thumbEnd', finger: 'thumb', view: 'end', name: 'Thumb tip', hint: 'No coin. Point your thumb at the camera, nail on top.' },
+  { id: 'fingersEnd', finger: 'four', view: 'end', name: 'Four fingertips', hint: 'No coin. Four fingers together, tips at the camera, nails on top.' }
 ];
-const OKC = '#2EE6A0';
-const longName = f => f === 'thumb' ? 'thumb' : 'middle finger';
+const N = PHOTOS.length, OKC = '#2EE6A0';
 
 /* ---------- state ---------- */
 const S = {
   country: 'Sweden', coinId: 'sek5', hand: 'left', mode: 'live',
-  shots: {}, levels: {}, levelSrc: {}, variant: null, thumbNote: null, cart: 0, retake: null, wantCustom: false, customVals: null,
+  shots: {}, levels: {}, variant: null, cart: 0, retake: null, wantCustom: false, customNails: null,
+  guide: JSON.parse(JSON.stringify(DEFAULT_GUIDE)),
   set: { corr: true, hF: 7.5, hT: 9.5, hCoin: 2, fov: 66, timeout: 20, calF: 1.0, calT: 1.03, share: 70 }
 };
 try {
@@ -812,10 +836,14 @@ try {
   if (c && c.calF > 0 && c.calT > 0) { S.set.calF = c.calF; S.set.calT = c.calT; }
   const saved = JSON.parse(localStorage.getItem('nailsize-setup') || 'null');
   if (saved) ['country', 'coinId', 'hand'].forEach(k => { if (saved[k]) S[k] = saved[k]; });
+  const g = JSON.parse(localStorage.getItem('nailsize-guide') || 'null');
+  if (g && g.S && g.M && g.L) S.guide = g;
 } catch (e) { /* storage can be empty or blocked */ }
-const saveCal = () => { try { localStorage.setItem('nailsize-cal2', JSON.stringify({ calF: S.set.calF, calT: S.set.calT })); } catch (e) { } };
-const saveSetup = () => { try { localStorage.setItem('nailsize-setup', JSON.stringify({ country: S.country, coinId: S.coinId, hand: S.hand })); } catch (e) { } };
-const newScan = () => { S.shots = {}; S.levels = {}; S.levelSrc = {}; S.retake = null; };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+const saveCal = () => store('nailsize-cal2', { calF: S.set.calF, calT: S.set.calT });
+const saveSetup = () => store('nailsize-setup', { country: S.country, coinId: S.coinId, hand: S.hand });
+const newScan = () => { S.shots = {}; S.levels = {}; S.retake = null; };
+const fourOrder = () => S.hand === 'left' ? FOUR : FOUR.slice().reverse();
 
 /* ---------- navigation ---------- */
 function show(id) {
@@ -829,10 +857,17 @@ $$('[data-close]').forEach(b => b.addEventListener('click', closeFlow));
 
 /* ---------- illustrations ---------- */
 const SVGA = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+/* a fingertip seen from its end: rounded pad with the nail across the top */
+const tipSvg = (cx, by, w) => {
+  const h = w * 0.84, x0 = cx - w / 2, x1 = cx + w / 2, y0 = by - h, n = v => v.toFixed(1);
+  return `<path d="M${n(cx)} ${n(by)} C${n(x0 + w * 0.16)} ${n(by)} ${n(x0)} ${n(by - h * 0.14)} ${n(x0)} ${n(y0 + h * 0.56)} C${n(x0)} ${n(y0 + h * 0.2)} ${n(x0 + w * 0.2)} ${n(y0)} ${n(cx)} ${n(y0)} C${n(x1 - w * 0.2)} ${n(y0)} ${n(x1)} ${n(y0 + h * 0.2)} ${n(x1)} ${n(y0 + h * 0.56)} C${n(x1)} ${n(by - h * 0.14)} ${n(x1 - w * 0.16)} ${n(by)} ${n(cx)} ${n(by)}Z"/>
+  <path d="M${n(x0 + w * 0.07)} ${n(y0 + h * 0.42)} C${n(x0 + w * 0.14)} ${n(y0 + h * 0.13)} ${n(x0 + w * 0.3)} ${n(y0 + h * 0.05)} ${n(cx)} ${n(y0 + h * 0.05)} C${n(x1 - w * 0.3)} ${n(y0 + h * 0.05)} ${n(x1 - w * 0.14)} ${n(y0 + h * 0.13)} ${n(x1 - w * 0.07)} ${n(y0 + h * 0.42)}" stroke="#8E7CC3" stroke-width="4"/>`;
+};
+const fourTips = (cx, by, k) => { const ws = [50, 54, 50, 42].map(v => v * k), tot = ws.reduce((a, b) => a + b, 0) + 3 * 3 * k; let x = cx - tot / 2, s = ''; ws.forEach(w => { s += tipSvg(x + w / 2, by, w); x += w + 3 * k; }); return s; };
 const ILL = {
   /* finger seen from above with the coin above the nail */
   top: f => {
-    const k = f === 'thumb' ? 1.22 : 1, X = v => (150 + (v - 150) * k).toFixed(1);
+    const k = GUIDE_W[f] / 16.5, X = v => (150 + (v - 150) * k).toFixed(1);
     return `<svg viewBox="0 0 300 200" ${SVGA}>
     <circle cx="150" cy="44" r="30"/><circle cx="150" cy="44" r="21" stroke-width="1.4" opacity=".5"/>
     <path d="M${X(122)} 200 C${X(121)} 172 ${X(120)} 150 ${X(121)} 128 C${X(122)} 102 ${X(133)} 88 150 88 C${X(167)} 88 ${X(178)} 102 ${X(179)} 128 C${X(180)} 150 ${X(179)} 172 ${X(178)} 200"/>
@@ -841,50 +876,51 @@ const ILL = {
     <path d="M${X(133)} 172 C${X(142)} 168 ${X(158)} 168 ${X(167)} 172 M${X(136)} 179 C${X(144)} 176 ${X(156)} 176 ${X(164)} 179" stroke-width="1.3" opacity=".5"/>
     <path d="M40 24 v156 M34 24 h12 M34 180 h12 M36 50 h8 M36 76 h8 M36 102 h8 M36 128 h8 M36 154 h8" stroke-width="1.4" opacity=".55"/></svg>`;
   },
-  /* side view: hand at the table edge, phone held just off the edge */
-  front: () => `<svg viewBox="0 0 300 180" ${SVGA}>
-    <path d="M8 118 H176 V136"/>
-    <path d="M12 116 C14 96 30 90 58 90 L96 92 C104 86 116 86 124 92 L150 96 C164 98 172 104 172 110 C172 114 168 116 160 116Z"/>
-    <path d="M96 92 C97 98 97 102 95 106 M124 92 C125 98 125 102 123 107" stroke-width="1.3" opacity=".5"/>
-    <path d="M146 95 C158 97 167 101 171 108" stroke="#8E7CC3" stroke-width="4"/>
-    <rect x="236" y="52" width="16" height="104" rx="5" stroke="#8E7CC3"/>
-    <circle cx="236" cy="106" r="3.2" fill="#8E7CC3" stroke="none"/>
-    <path d="M228 106 H182" stroke-width="1.4" stroke-dasharray="4 5" opacity=".7"/>
-    <path d="M180 146 H232 M180 140 v12 M232 140 v12" stroke-width="1.5"/>
-    <text x="206" y="166" text-anchor="middle" font-size="12" fill="currentColor" stroke="none" font-family="inherit">10 to 15 cm</text></svg>`,
-  /* fingertip seen from the front, nail on top */
-  end: f => {
-    const k = f === 'thumb' ? 1.25 : 1, X = v => (150 + (v - 150) * k).toFixed(1);
-    return `<svg viewBox="0 0 300 180" ${SVGA}>
-    <path d="M30 150 H270" opacity=".6"/>
-    ${f === 'thumb' ? '' : '<path d="M62 150 C44 150 36 138 36 122 C36 104 48 94 66 94 C80 94 90 100 94 110 M238 150 C256 150 264 138 264 122 C264 104 252 94 234 94 C220 94 210 100 206 110" stroke-width="1.6" opacity=".35"/>'}
-    <path d="M150 150 C${X(120)} 150 ${X(106)} 138 ${X(106)} 118 C${X(106)} 92 ${X(124)} 76 150 76 C${X(176)} 76 ${X(194)} 92 ${X(194)} 118 C${X(194)} 138 ${X(180)} 150 150 150Z"/>
-    <path d="M${X(112)} 106 C${X(116)} 88 ${X(131)} 79 150 79 C${X(169)} 79 ${X(184)} 88 ${X(188)} 106" stroke="#8E7CC3" stroke-width="5"/>
-    <path d="M${X(114)} 109 C${X(126)} 99 ${X(174)} 99 ${X(186)} 109" stroke="#8E7CC3" stroke-width="1.4" opacity=".7"/></svg>`;
-  },
-  level: n => { const s = [3, 6.5, 10, 14, 18][n - 1]; return `<svg viewBox="0 0 56 40" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M9 28 Q28 46 47 28" stroke="currentColor" stroke-width="2" opacity=".3"/><path d="M9 28 Q28 ${28 - 2 * s} 47 28" stroke="#8E7CC3" stroke-width="4"/></svg>`; }
+  end: () => `<svg viewBox="0 0 300 150" ${SVGA}>${tipSvg(150, 128, 112)}</svg>`,
+  end4: () => `<svg viewBox="0 0 300 150" ${SVGA}>${fourTips(150, 118, 1.3)}</svg>`,
+  /* what the two fingertip photos should look like */
+  both: () => `<svg viewBox="0 0 300 150" ${SVGA}>${tipSvg(58, 100, 76)}${fourTips(196, 100, 0.86)}
+    <g font-size="13" fill="currentColor" stroke="none" text-anchor="middle" font-family="inherit"><text x="58" y="130">1. Thumb</text><text x="196" y="130">2. Four fingers together</text></g></svg>`
 };
+/* back of the scanned hand with the fingers to photograph highlighted */
+function handIcon(active, done) {
+  active = active || []; done = done || [];
+  const F = { pinky: [45, 97, 34, 57, 13], ring: [60, 93, 56, 35, 14], middle: [76, 92, 77, 23, 15], index: [92, 94, 98, 35, 14], thumb: [104, 124, 132, 90, 16] };
+  const shape = ([bx, by, tx, ty, w]) => {
+    const L = Math.hypot(tx - bx, ty - by), ux = (tx - bx) / L, uy = (ty - by) / L, nx = -uy, ny = ux, h = w / 2;
+    const p = (a, b) => `${(bx + ux * a + nx * b).toFixed(1)} ${(by + uy * a + ny * b).toFixed(1)}`;
+    return {
+      body: `M${p(0, -h)} L${p(L - h * 1.1, -h * 0.94)} C${p(L - h * 0.3, -h * 0.9)} ${p(L, -h * 0.55)} ${p(L, 0)} C${p(L, h * 0.55)} ${p(L - h * 0.3, h * 0.9)} ${p(L - h * 1.1, h * 0.94)} L${p(0, h)}`,
+      nail: `M${p(L - h * 2.2, -h * 0.58)} L${p(L - h * 0.95, -h * 0.6)} C${p(L - h * 0.3, -h * 0.5)} ${p(L - h * 0.3, h * 0.5)} ${p(L - h * 0.95, h * 0.6)} L${p(L - h * 2.2, h * 0.58)} Q${p(L - h * 2.5, 0)} ${p(L - h * 2.2, -h * 0.58)}Z`
+    };
+  };
+  let s = `<svg viewBox="0 0 146 152" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${S.hand === 'right' ? ' style="transform:scaleX(-1)"' : ''}>`;
+  s += `<path d="M38.5 97 C35 114 36 134 42 150 M112 124 C112 134 110 143 106 150 M99 95 C100 102 100 110 96 122" opacity=".85"/>`;
+  FINGERS.forEach(f => {
+    const sh = shape(F[f]), on = active.includes(f), dn = done.includes(f);
+    s += `<path d="${sh.body}"${on ? ' fill="#8E7CC3" fill-opacity=".5"' : ''} opacity="${on ? 1 : dn ? 0.45 : 0.85}"/><path d="${sh.nail}" stroke-width="1.3"${on ? ' fill="#D9477F" stroke="#D9477F"' : ` opacity="${dn ? 0.4 : 0.6}"`}/>`;
+  });
+  return s + '</svg>';
+}
+const photoFingers = p => p.finger === 'four' ? FOUR : [p.finger];
 
 /* ---------- product page ---------- */
 function renderSizes() {
   $$('#sizes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === S.variant)));
   $('#cartCount').textContent = 'Cart: ' + S.cart;
-  $('#sizeNote').textContent = S.variant === 'Custom' ? 'Made to the width of each of your nails.' : 'Not sure? Measure with your phone.';
+  $('#sizeNote').textContent = S.variant === 'Custom' ? 'Made to fit each nail, from a scan.' : 'Not sure? Measure with your phone.';
 }
-$$('#sizes button').forEach(b => b.addEventListener('click', () => { S.variant = b.dataset.size; S.thumbNote = null; $('#cartNote').hidden = true; renderSizes(); }));
+$$('#sizes button').forEach(b => b.addEventListener('click', () => { S.variant = b.dataset.size; $('#cartNote').hidden = true; renderSizes(); }));
 $('#addCart').addEventListener('click', () => {
   const n = $('#cartNote');
   if (!S.variant) { n.hidden = false; n.className = 'note warn'; n.textContent = 'Choose a size first, or tap “Find my size”.'; return; }
-  if (S.variant === 'Custom') { if (S.customVals) addToCart('Custom', null, S.customVals); else openCustom(null, 'direct'); return; }
-  addToCart(S.variant, S.thumbNote);
+  if (S.variant === 'Custom' && !S.customNails) { S.wantCustom = true; newScan(); openSetup(); return; }
+  addToCart(S.variant);
 });
-function addToCart(size, thumb, vals) {
-  S.variant = size; S.thumbNote = thumb || null; S.cart += 1; renderSizes();
+function addToCart(size) {
+  S.variant = size; S.cart += 1; renderSizes();
   const n = $('#cartNote'); n.hidden = false; n.className = 'note ok';
-  if (size === 'Custom') {
-    const row = h => FINGERS.map(f => f1(vals[h][f])).join(', ');
-    n.textContent = `Added to cart: Almond press-on set, custom size. Left hand, thumb to pinky: ${row('L')} mm. Right hand: ${row('R')} mm.`;
-  } else n.textContent = 'Added to cart: Almond press-on set, size ' + size + (thumb ? ', with ' + thumb + ' thumbs' : '') + '.';
+  n.textContent = size === 'Custom' ? 'Added to cart: Almond press-on set, custom size, made from your scan.' : 'Added to cart: Almond press-on set, size ' + size + '.';
 }
 $('#findSize').addEventListener('click', () => { S.wantCustom = false; newScan(); openSetup(); });
 
@@ -893,21 +929,26 @@ const countries = [...new Set(COINS.map(c => c.g))];
 $('#setCountry').innerHTML = countries.map(c => `<option>${c}</option>`).join('');
 $('#setCountry').value = S.country;
 $('#setCountry').addEventListener('change', e => { S.country = e.target.value; S.coinId = COUNTRY_COIN[S.country]; saveSetup(); });
+$('#tNails').innerHTML = FINGERS.map((f, i) => `<label>${cap(f)}<input type="number" step="0.1" inputmode="decimal" data-f="${f}" value="${[15.6, 11.4, 12.4, 11.5, 9.2][i]}"></label>`).join('');
+$('#setGuide').innerHTML = '<span></span>' + FINGERS.map(f => `<span class="hd">${cap(f)}</span>`).join('') +
+  ['S', 'M', 'L'].map(z => `<b>${z}</b>` + FINGERS.map(f => `<input type="number" step="0.5" inputmode="decimal" data-z="${z}" data-f="${f}" aria-label="Size ${z}, ${f} tip, mm" value="${S.guide[z][f]}">`).join('')).join('');
+$$('#setGuide input').forEach(i => i.addEventListener('change', () => { readSettings(); store('nailsize-guide', S.guide); }));
 function readSettings() {
   const num = (q, d, a, b) => clamp(parseFloat($(q).value) || d, a, b);
   S.set.corr = $('#setCorr').checked;
   S.set.hF = num('#setHF', 7.5, 0, 20); S.set.hT = num('#setHT', 9.5, 0, 25); S.set.fov = num('#setFov', 66, 30, 110);
   S.set.timeout = num('#setTO', 20, 5, 120); S.set.calF = num('#setCalF', 1, 0.7, 1.6); S.set.calT = num('#setCalT', 1, 0.7, 1.6);
   S.set.share = num('#setShare', 70, 10, 100);
+  $$('#setGuide input').forEach(i => { const v = parseFloat(i.value); if (isFinite(v) && v > 0) S.guide[i.dataset.z][i.dataset.f] = v; });
 }
 const showCal = () => { $('#setCalF').value = S.set.calF.toFixed(2); $('#setCalT').value = S.set.calT.toFixed(2); };
 showCal();
 ['#setCalF', '#setCalT'].forEach(q => $(q).addEventListener('change', () => { readSettings(); saveCal(); }));
 $('#tRun').addEventListener('click', () => {
-  const m = parseFloat($('#tMid').value), t = parseFloat($('#tThumb').value);
-  if (!isFinite(m) || !isFinite(t)) return;
-  readSettings(); S.wantCustom = false;
-  decide({ manual: true, fingers: { middle: { arc: m }, thumb: { arc: t } }, lowConf: [] });
+  const out = { manual: true, fingers: {} }; let bad = false;
+  $$('#tNails input').forEach(i => { const v = parseFloat(i.value); if (!isFinite(v)) bad = true; out.fingers[i.dataset.f] = { arc: v }; });
+  if (bad) return;
+  S.wantCustom = false; decide(out);
 });
 
 /* ---------- setup ---------- */
@@ -985,23 +1026,25 @@ async function ensureCam() { if (!cam.stream) await camStart('environment'); els
 /* guide geometry in screen pixels */
 function topGuide(W, H, finger) {
   const mmPx = Math.min(W, H * 0.62) / 86, coin = coinById(S.coinId);
-  const r = coin.d * mmPx / 2, fw = (finger === 'thumb' ? 20 : 16.5) * mmPx, gap = 3 * mmPx;
-  const cy = clamp(H * 0.40 - 16 * mmPx, r + 96, H - r - 40);
-  const fy0 = cy + r + gap;
+  const r = coin.d * mmPx / 2, fw = GUIDE_W[finger] * mmPx, gap = 3 * mmPx;
+  const cy = clamp(H * 0.40 - 16 * mmPx, r + 96, H - r - 40), fy0 = cy + r + gap;
   return { cx: W / 2, cy, r, fw, fx0: W / 2 - fw / 2, fx1: W / 2 + fw / 2, fy0, fy1: Math.min(H, fy0 + 36 * mmPx), mmPx };
 }
-
-const END_ZOOM = 1.6;
-function endGuide(W, H, finger) {
-  /* same distance as the photos from above, shown magnified so the fingertip is easy to place */
-  const mmPx = Math.min(W, H * 0.62) / 86 * END_ZOOM, w = (finger === 'thumb' ? 21 : 17.5) * mmPx, h = w * 0.84, cx = W / 2, cy = H * (W > H ? 0.56 : 0.44);
-  return { x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2, w, h, cx, cy };
+function endGuide(W, H, p) {
+  /* same distance as the photos from above. One fingertip is shown magnified, four fill the width. */
+  const base = Math.min(W, H * 0.62) / 86, cy = H * (W > H ? 0.56 : 0.44);
+  if (p.finger === 'thumb') { const w = 21 * base * 1.6, h = w * 0.84; return { zoom: 1.6, zones: [{ x0: W / 2 - w / 2, x1: W / 2 + w / 2, y0: cy - h / 2, y1: cy + h / 2 }] }; }
+  const wmm = { index: 16.5, middle: 17.5, ring: 16.5, pinky: 14 }, gap = 1.5 * base, order = fourOrder();
+  const total = order.reduce((a, f) => a + wmm[f] * base, 0) + 3 * gap, by = cy + 17.5 * base * 0.42, zones = []; let x = W / 2 - total / 2;
+  order.forEach(f => { const w = wmm[f] * base; zones.push({ x0: x, x1: x + w, y0: by - w * 0.84, y1: by }); x += w + gap; });
+  return { zoom: 1, zones };
 }
 const scrToVideo = (x, y) => ({ x: cam.crop.x0 + (cam.mirrored ? vp.clientWidth - x : x) / cam.crop.s, y: cam.crop.y0 + y / cam.crop.s });
 
 function setMsg(t, cls) { const m = $('#camMsg'); if (m.textContent !== t) m.textContent = t; m.className = 'cam-msg' + (cls ? ' ' + cls : ''); m.parentElement.hidden = !t; }
-function camChrome(step, name, hint, shoot) {
+function camChrome(step, name, hint, shoot, fingers) {
   $('#camStep').textContent = step; $('#camName').textContent = name; $('#camHint').textContent = hint || '';
+  $('#camHand').innerHTML = fingers ? handIcon(fingers) : '';
   $('#camShootBox').hidden = !shoot; $('#camSkip').hidden = true; $('#camBottom').hidden = false; $('#lightCard').hidden = true; $('#doneCard').hidden = true;
 }
 function startLoop() {
@@ -1040,17 +1083,17 @@ function liveTop(i) {
   const p = PHOTOS[i];
   cam.mirrored = false; cam.zoom = 1; cam.focus = { x: .5, y: .5 }; layoutVideo();
   CS = { kind: 'top', i, p, holdStart: 0, hold: 0, prev: null, maxLv: 0, coin: null, coinOk: false, fingerOk: false };
-  camChrome(`Photo ${i + 1} of 4`, p.name, p.hint, true);
+  camChrome(`Photo ${i + 1} of ${N}`, p.name, p.hint, true, [p.finger]);
   setMsg('Place the coin in the circle');
   startLoop();
 }
-const endAsk = p => p.finger === 'thumb' ? 'Put your thumb tip in the outline' : 'Put your middle fingertip in the outline';
+const endAsk = p => p.finger === 'thumb' ? 'Point your thumb at the camera, inside the outline' : 'Point your four fingertips at the camera';
 async function liveEnd(i) {
   const p = PHOTOS[i];
   try { await ensureCam(); } catch (e) { cameraUnavailable(); return; }
-  cam.mirrored = false; cam.zoom = END_ZOOM; cam.focus = { x: .5, y: .5 }; layoutVideo();
-  CS = { kind: 'end', i, p, skipAt: performance.now() + S.set.timeout * 1000, holdStart: 0, hold: 0, prev: null, maxLv: 0, occ: false };
-  camChrome(`Photo ${i + 1} of 4`, p.name, p.hint, true);
+  cam.mirrored = false; cam.zoom = endGuide(vp.clientWidth, vp.clientHeight, p).zoom; cam.focus = { x: .5, y: .5 }; layoutVideo();
+  CS = { kind: 'end', i, p, skipAt: performance.now() + S.set.timeout * 1000, holdStart: 0, hold: 0, prev: null, maxLv: 0, occ: [] };
+  camChrome(`Photo ${i + 1} of ${N}`, p.name, p.hint, true, photoFingers(p));
   setMsg(endAsk(p), 'big');
   startLoop();
 }
@@ -1104,7 +1147,7 @@ function analyse() {
     if (CS.coinOk) {
       const sharp = sharpAt(c.x0 + hc.x / k / c.s, c.y0 + hc.y / k / c.s, CS);
       if (tiltDeg != null && tiltDeg > 14) msg = 'Hold the phone flat';
-      else if (!CS.fingerOk) msg = `Put your ${longName(CS.p.finger)} just below the coin`;
+      else if (!CS.fingerOk) msg = `Put your ${LONG[CS.p.finger]} just below the coin`;
       else if (moving > 5) msg = 'Hold still';
       else if (!sharp) msg = 'Focusing…';
       else ok = true;
@@ -1114,17 +1157,16 @@ function analyse() {
     return;
   }
 
-  /* front view: the outline must be filled with skin, sharp and still */
-  const g = endGuide(W, H, CS.p.finger);
-  const st = V.regionStats(d, aw, ah, (g.x0 + g.w * 0.2) * k, (g.y0 + g.h * 0.2) * k, (g.x1 - g.w * 0.2) * k, (g.y1 - g.h * 0.15) * k);
-  CS.occ = st.skin >= 0.5;
-  const hasPrev = CS.prev && CS.prev.length === gray.length;
-  const moving = hasPrev ? V.meanAbsDiff(gray, CS.prev, aw, ah, (g.x0 - g.w * 0.3) * k, (g.y0 - g.h * 0.3) * k, (g.x1 + g.w * 0.3) * k, (g.y1 + g.h * 0.3) * k) : 99;
+  /* fingertip view: every outline must be filled with skin, sharp and still */
+  const g = endGuide(W, H, CS.p), zs = g.zones, ux0 = zs[0].x0, ux1 = zs[zs.length - 1].x1, uy0 = Math.min(...zs.map(z => z.y0)), uy1 = zs[0].y1;
+  CS.occ = zs.map(z => { const w = z.x1 - z.x0, h = z.y1 - z.y0; return V.regionStats(d, aw, ah, (z.x0 + w * 0.2) * k, (z.y0 + h * 0.2) * k, (z.x1 - w * 0.2) * k, (z.y1 - h * 0.15) * k).skin >= 0.5; });
+  const nOcc = CS.occ.filter(Boolean).length, hasPrev = CS.prev && CS.prev.length === gray.length;
+  const moving = hasPrev ? V.meanAbsDiff(gray, CS.prev, aw, ah, ux0 * k - 8, uy0 * k - 8, ux1 * k + 8, uy1 * k + 8) : 99;
   CS.prev = gray;
   let ok = false, msg;
-  if (!CS.occ) msg = endAsk(CS.p);
+  if (nOcc < zs.length) msg = nOcc && zs.length > 1 ? 'Fit all four fingertips into the outlines' : endAsk(CS.p);
   else {
-    const vc = scrToVideo(g.cx, g.cy), sharp = sharpAt(vc.x, vc.y, CS);
+    const vc = scrToVideo((ux0 + ux1) / 2, (uy0 + uy1) / 2), sharp = sharpAt(vc.x, vc.y, CS);
     if (moving > 5) msg = 'Hold still'; else if (!sharp) msg = 'Focusing…'; else ok = true;
   }
   if (ok) { if (!CS.holdStart) CS.holdStart = now; CS.hold = clamp((now - CS.holdStart) / 1200, 0, 1); setMsg('Hold it there', 'go big'); if (CS.hold >= 1) capture(); }
@@ -1153,18 +1195,22 @@ function drawOv() {
     stroke(on ? OKC : 'rgba(255,255,255,.85)', 1.6);
     if (CS.hold > 0) { c.beginPath(); c.arc(g.cx, g.cy, g.r + 9, -Math.PI / 2, -Math.PI / 2 + CS.hold * 2 * Math.PI); stroke(OKC, 6); }
   } else {
-    const g = endGuide(W, H, CS.p.finger), on = CS.occ, w = g.w, h = g.h;
-    /* fingertip seen from the front, with the nail across the top */
-    c.beginPath(); c.moveTo(g.cx, g.y1); c.bezierCurveTo(g.x0 + w * 0.16, g.y1, g.x0, g.y1 - h * 0.14, g.x0, g.y0 + h * 0.56);
-    c.bezierCurveTo(g.x0, g.y0 + h * 0.2, g.x0 + w * 0.2, g.y0, g.cx, g.y0); c.bezierCurveTo(g.x1 - w * 0.2, g.y0, g.x1, g.y0 + h * 0.2, g.x1, g.y0 + h * 0.56);
-    c.bezierCurveTo(g.x1, g.y1 - h * 0.14, g.x1 - w * 0.16, g.y1, g.cx, g.y1);
-    stroke(on ? OKC : '#fff', 3, on ? null : [8, 8]);
-    c.beginPath(); c.moveTo(g.x0 + w * 0.07, g.y0 + h * 0.42); c.bezierCurveTo(g.x0 + w * 0.14, g.y0 + h * 0.13, g.x0 + w * 0.3, g.y0 + h * 0.05, g.cx, g.y0 + h * 0.05);
-    c.bezierCurveTo(g.x1 - w * 0.3, g.y0 + h * 0.05, g.x1 - w * 0.14, g.y0 + h * 0.13, g.x1 - w * 0.07, g.y0 + h * 0.42);
-    stroke(on ? OKC : 'rgba(255,255,255,.85)', 1.6);
+    const zs = endGuide(W, H, CS.p).zones;
+    /* each fingertip seen from its end, with the nail across the top */
+    zs.forEach((z, i) => {
+      const on = !!CS.occ[i], w = z.x1 - z.x0, h = z.y1 - z.y0, cx = (z.x0 + z.x1) / 2;
+      c.beginPath(); c.moveTo(cx, z.y1); c.bezierCurveTo(z.x0 + w * 0.16, z.y1, z.x0, z.y1 - h * 0.14, z.x0, z.y0 + h * 0.56);
+      c.bezierCurveTo(z.x0, z.y0 + h * 0.2, z.x0 + w * 0.2, z.y0, cx, z.y0); c.bezierCurveTo(z.x1 - w * 0.2, z.y0, z.x1, z.y0 + h * 0.2, z.x1, z.y0 + h * 0.56);
+      c.bezierCurveTo(z.x1, z.y1 - h * 0.14, z.x1 - w * 0.16, z.y1, cx, z.y1);
+      stroke(on ? OKC : '#fff', 3, on ? null : [8, 8]);
+      c.beginPath(); c.moveTo(z.x0 + w * 0.07, z.y0 + h * 0.42); c.bezierCurveTo(z.x0 + w * 0.14, z.y0 + h * 0.13, z.x0 + w * 0.3, z.y0 + h * 0.05, cx, z.y0 + h * 0.05);
+      c.bezierCurveTo(z.x1 - w * 0.3, z.y0 + h * 0.05, z.x1 - w * 0.14, z.y0 + h * 0.13, z.x1 - w * 0.07, z.y0 + h * 0.42);
+      stroke(on ? OKC : 'rgba(255,255,255,.85)', 1.6);
+    });
+    const ux0 = zs[0].x0, ux1 = zs[zs.length - 1].x1, uy0 = Math.min(...zs.map(z => z.y0)), by = zs[0].y1;
     c.font = '600 14px "Familjen Grotesk",system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.shadowColor = '#000'; c.shadowBlur = 4;
-    c.fillText('nail on top', g.cx, g.y0 - 14); c.shadowBlur = 0;
-    if (CS.hold > 0) { c.beginPath(); c.arc(g.cx, g.cy, w * 0.72, -Math.PI / 2, -Math.PI / 2 + CS.hold * 2 * Math.PI); stroke(OKC, 6); }
+    c.fillText(zs.length > 1 ? 'nails on top' : 'nail on top', (ux0 + ux1) / 2, uy0 - 14); c.shadowBlur = 0;
+    if (CS.hold > 0) { c.beginPath(); c.moveTo(ux0, by + 16); c.lineTo(ux0 + (ux1 - ux0) * CS.hold, by + 16); stroke(OKC, 6); }
   }
 }
 
@@ -1179,48 +1225,43 @@ function capture() {
     const g = topGuide(W, H, cs.p.finger), src = cs.coin || { x: g.cx, y: g.cy, r: g.r }, ctr = scrToVideo(src.x, src.y);
     shot.hint = { x: ctr.x, y: ctr.y, r: src.r / cam.crop.s };
   } else {
-    const g = endGuide(W, H, cs.p.finger), a = scrToVideo(g.x0, g.y0), b = scrToVideo(g.x1, g.y1);
-    shot.zone = { x0: a.x, x1: b.x, y0: a.y, y1: b.y };
+    const zs = endGuide(W, H, cs.p).zones, a = scrToVideo(zs[0].x0, Math.min(...zs.map(z => z.y0))), b = scrToVideo(zs[zs.length - 1].x1, zs[0].y1);
+    shot.zone = { x0: a.x, x1: b.x, y0: a.y, y1: b.y }; shot.fw = (b.x - a.x) / zs.length;
   }
   S.shots[cs.p.id] = shot; setMsg('');
-  afterCapture(cs.i, cv);
+  afterCapture(cs.i);
 }
-function skipEnd() { const cs = CS; cs.paused = true; S.shots[cs.p.id] = { status: 'default' }; setMsg(''); afterCapture(cs.i, null); }
-function thumbOf(cv, focus) {
-  const t = $('#doneThumb'), x = t.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 168, 168);
-  if (!cv) return;
-  const side = Math.min(cv.width, cv.height) * focus.f;
-  x.drawImage(cv, clamp(focus.x - side / 2, 0, cv.width - side), clamp(focus.y - side / 2, 0, cv.height - side), side, side, 0, 0, 168, 168);
+function skipEnd() { const cs = CS; cs.paused = true; S.shots[cs.p.id] = { status: 'default' }; setMsg(''); afterCapture(cs.i); }
+/* after each photo: say what is done and, clearly, which finger comes next */
+function nextCard(i) {
+  const p = PHOTOS[i], skipped = S.shots[p.id].status === 'default', nx = PHOTOS[i + 1], doneF = FINGERS.slice(0, Math.min(i + 1, 5));
+  const head = '✓ ' + (p.view === 'top' ? cap(LONG[p.finger]) : p.name) + (skipped ? ' skipped' : ' done');
+  if (S.retake != null) return { head, hand: '', title: 'Back to the check', text: '', next: 'Continue', go: () => { camStop(); openReview(); } };
+  if (!nx) return { head: head + '. That was the last photo.', hand: '', title: 'Your size', text: 'We read your photos now.', next: 'Show my size', go: () => { camStop(); openReview(); } };
+  if (nx.view === 'top') return { head, hand: handIcon([nx.finger], doneF), title: cap(LONG[nx.finger]), text: `Switch fingers. Leave the coin where it is and lay your ${LONG[nx.finger]} flat just below it.`, next: 'Next: ' + LONG[nx.finger], go: () => S.mode === 'photo' ? photoShot(i + 1) : liveTop(i + 1) };
+  if (p.view === 'top') return { head: head + '. All five nails from above are in.', hand: '', title: 'Two fingertip photos', text: 'These are taken without the coin.', next: 'Next: take the coin away', go: () => { camPause(); openFront(); } };
+  return { head, hand: handIcon(FOUR), title: 'Four fingers together', text: 'Hold them side by side and point the tips at the camera, nails on top.', next: 'Next: four fingers', go: () => S.mode === 'photo' ? photoShot(i + 1) : liveEnd(i + 1) };
 }
-function afterCapture(i, cv) {
-  const p = PHOTOS[i], single = S.retake != null, sh = S.shots[p.id], skipped = sh.status === 'default';
-  const card = (title, text, next, onNext, onRetake) => {
-    $('#camBottom').hidden = true; $('#doneCard').hidden = false; $('#doneTitle').textContent = title; $('#doneText').textContent = text;
-    $('#doneNext').textContent = next; $('#doneNext').onclick = onNext; $('#doneRetake').onclick = onRetake;
-  };
-  if (!cv) thumbOf(null);
-  else if (p.view === 'top') thumbOf(cv, { x: sh.hint.x, y: sh.hint.y + sh.hint.r * 1.2, f: 0.62 });
-  else thumbOf(cv, { x: (sh.zone.x0 + sh.zone.x1) / 2, y: (sh.zone.y0 + sh.zone.y1) / 2, f: 0.34 });
-  const fname = p.finger === 'thumb' ? 'Thumb' : 'Middle finger', title = fname + (skipped ? ' skipped' : ' captured');
-  const again = () => p.view === 'top' ? liveTop(i) : liveEnd(i), byEye = skipped ? 'You can pick the curve by eye on the next screen. ' : '';
-  if (single) card(title, byEye + 'Back to your measurements.', 'Continue', () => { camStop(); openReview(); }, again);
-  else if (i === 0) card(title, 'Next is your middle finger, same position.', 'Next: middle finger', () => liveTop(1), again);
-  else if (i === 1) card(title, 'Two more photos, from the front and without the coin.', 'Next: photos from the front', () => { camPause(); openFront(); }, again);
-  else if (i === 2) card(title, 'Next is your thumb, same position.', 'Next: thumb', () => liveEnd(3), again);
-  else card('All four photos done', byEye + 'Next we show what we measured.', 'Continue', () => { camStop(); openReview(); }, again);
+function afterCapture(i) {
+  const p = PHOTOS[i], n = nextCard(i);
+  $('#camBottom').hidden = true; $('#doneCard').hidden = false; $('#camHand').innerHTML = '';
+  $('#doneHead').textContent = n.head; $('#doneHand').innerHTML = n.hand; $('#doneHand').hidden = !n.hand; $('#doneTitle').textContent = n.title; $('#doneText').textContent = n.text;
+  $('#doneNext').textContent = n.next; $('#doneNext').onclick = n.go;
+  $('#doneRetake').textContent = 'Retake ' + (p.view === 'top' ? LONG[p.finger] : p.name.toLowerCase()); $('#doneRetake').onclick = () => p.view === 'top' ? liveTop(i) : liveEnd(i);
 }
-function openFront() { $('#frontIllus').innerHTML = ILL.front(); show('s-front'); }
-$('#frontGo').addEventListener('click', () => { const i = S.retake != null ? S.retake : 2; if (S.mode === 'photo') photoShot(i); else liveEnd(i); });
+function openFront() { $('#frontIllus').innerHTML = ILL.both(); show('s-front'); }
+$('#frontGo').addEventListener('click', () => { const i = S.retake != null ? S.retake : 5; if (S.mode === 'photo') photoShot(i); else liveEnd(i); });
 
 /* ---------- photo mode ---------- */
 let shotIdx = 0;
 function photoShot(i) {
   shotIdx = i; const p = PHOTOS[i];
-  $('#shotWhere').textContent = `Photo ${i + 1} of 4`; $('#shotTitle').textContent = p.name;
-  $('#shotIllus').innerHTML = p.view === 'top' ? ILL.top(p.finger) : ILL.end(p.finger);
+  $('#shotWhere').textContent = `Photo ${i + 1} of ${N}`; $('#shotTitle').textContent = p.name;
+  $('#shotIllus').innerHTML = p.view === 'top' ? ILL.top(p.finger) : p.finger === 'thumb' ? ILL.end() : ILL.end4();
   $('#shotText').textContent = p.view === 'top'
-    ? `Lay the coin on a table and your ${S.hand} ${longName(p.finger)} flat just below it. Hold the phone level, about 12 cm above, and keep the coin and nail sharp.`
-    : `No coin. Point your ${S.hand} ${longName(p.finger)} at the camera so you see the fingertip from the front with the nail on top. Keep it in the middle of the photo, 10 to 15 cm away.`;
+    ? `Lay the coin on a table and your ${S.hand} ${LONG[p.finger]} flat just below it. Hold the phone level, about 12 cm above, and keep the coin and nail sharp.`
+    : p.finger === 'thumb' ? `No coin. Point your ${S.hand} thumb straight at the camera so you see its tip with the nail on top. Keep it in the middle of the photo, 10 to 15 cm away.`
+      : `No coin. Hold the four fingers of your ${S.hand} hand together and point the tips straight at the camera, nails on top. All four should be side by side across the photo.`;
   $('#shotSkip').hidden = p.view !== 'end';
   const inp = $('#fileIn'); inp.value = ''; inp.setAttribute('capture', 'environment');
   show('s-shot');
@@ -1240,7 +1281,7 @@ $('#fileIn').addEventListener('change', async e => {
 });
 function photoNext() {
   if (S.retake != null) { openReview(); return; }
-  if (shotIdx === 1) openFront(); else if (shotIdx < 3) photoShot(shotIdx + 1); else openReview();
+  if (shotIdx === 4) openFront(); else if (shotIdx < N - 1) photoShot(shotIdx + 1); else openReview();
 }
 
 /* ---------- reading the photos ---------- */
@@ -1283,24 +1324,34 @@ function autoNailShot(shot, finger) {
   const back = p => ({ x: x0 + p.x / sx, y: y0 + p.y / sy });
   return { L: back(a.L), R: back(a.R), conf: a.conf, ratio: a.ratio };
 }
+function curvePatch(shot, mx, mt, mb, target) {
+  const cv = shot.canvas, z = shot.zone, fw = shot.fw;
+  const x0 = clamp(z.x0 - fw * mx, 0, cv.width), x1 = clamp(z.x1 + fw * mx, 0, cv.width), y0 = clamp(z.y0 - fw * mt, 0, cv.height), y1 = clamp(z.y1 + fw * mb, 0, cv.height);
+  if (x1 - x0 < 20 || y1 - y0 < 20) return null;
+  const P = patchGray(cv, x0, y0, x1 - x0, y1 - y0, Math.min(1, target / fw));
+  return { P, x0, y0, sx: P.w / (x1 - x0), sy: P.h / (y1 - y0) };
+}
 function autoCurveShot(shot, ratio) {
   const cv = shot.canvas;
-  if (!shot.zone) { const s = Math.min(cv.width, cv.height) * 0.2; shot.zone = { x0: cv.width / 2 - s / 2, x1: cv.width / 2 + s / 2, y0: cv.height / 2 - s * 0.42, y1: cv.height / 2 + s * 0.42 }; }
-  const z = shot.zone, zw = z.x1 - z.x0;
-  const x0 = clamp(z.x0 - zw * 1.1, 0, cv.width), x1 = clamp(z.x1 + zw * 1.1, 0, cv.width), y0 = clamp(z.y0 - zw * 0.9, 0, cv.height), y1 = clamp(z.y1 + zw * 0.3, 0, cv.height);
-  if (x1 - x0 < 20 || y1 - y0 < 20) return null;
-  const P = patchGray(cv, x0, y0, x1 - x0, y1 - y0, Math.min(1, 150 / zw)), sx = P.w / (x1 - x0), sy = P.h / (y1 - y0);
-  let c; try { c = V.autoCurve(P.d, P.w, P.h, { x0: (z.x0 - x0) * sx, x1: (z.x1 - x0) * sx, y0: (z.y0 - y0) * sy, y1: (z.y1 - y0) * sy }, ratio); } catch (e) { return null; }
+  if (!shot.zone) { const s = Math.min(cv.width, cv.height) * 0.22; shot.zone = { x0: cv.width / 2 - s / 2, x1: cv.width / 2 + s / 2, y0: cv.height / 2 - s * 0.42, y1: cv.height / 2 + s * 0.42 }; shot.fw = s; }
+  const q = curvePatch(shot, 1.1, 0.9, 0.3, 150); if (!q) return null; const z = shot.zone;
+  let c; try { c = V.autoCurve(q.P.d, q.P.w, q.P.h, { x0: (z.x0 - q.x0) * q.sx, x1: (z.x1 - q.x0) * q.sx, y0: (z.y0 - q.y0) * q.sy, y1: (z.y1 - q.y0) * q.sy }, ratio); } catch (e) { return null; }
+  return c.ok ? c : null;
+}
+function autoCurve4Shot(shot, ratios) {
+  const cv = shot.canvas;
+  if (!shot.zone) { shot.zone = { x0: cv.width * 0.06, x1: cv.width * 0.94, y0: cv.height * 0.3, y1: cv.height * 0.7 }; shot.fw = cv.width * 0.88 / 4.2; }
+  const q = curvePatch(shot, 0.6, 0.9, 0.2, 60); if (!q) return null;
+  let c; try { c = V.autoCurve4(q.P.d, q.P.w, q.P.h, { x0: 0, x1: q.P.w - 1, y0: 0, y1: q.P.h }, shot.fw * q.sx, ratios); } catch (e) { return null; }
   return c.ok ? c : null;
 }
 function defaultNail(shot, finger) {
-  const co = shot.coin, ppm = 2 * co.r / coinById(shot.coinId).d, hw = (finger === 'thumb' ? 7 : 5.5) * ppm, y = co.y + co.r + 10 * ppm;
+  const co = shot.coin, ppm = 2 * co.r / coinById(shot.coinId).d, hw = GUIDE_W[finger] * 0.36 * ppm, y = co.y + co.r + 10 * ppm;
   return { L: { x: co.x - hw, y }, R: { x: co.x + hw, y } };
 }
 function analyseShots() {
-  for (const f of ['thumb', 'middle']) {
-    const top = S.shots[f + 'Top'], end = S.shots[f + 'End'];
-    if (!top) continue;
+  for (const f of FINGERS) {
+    const top = S.shots[f + 'Top']; if (!top) continue;
     if (!top.coinTried) {
       top.coinTried = true; const c = detectCoin(top);
       if (c) top.coin = { x: c.x, y: c.y, r: c.r, auto: true };
@@ -1311,66 +1362,52 @@ function analyseShots() {
       if (a) { top.nail = { L: a.L, R: a.R }; top.conf = a.conf; top.ratio = a.ratio; }
       else if (!top.edited) { top.nail = defaultNail(top, f); top.conf = 0; top.ratio = 0.8; }
     }
-    if (end && end.status === 'captured' && !end.curveTried && top.nailTried) {
-      end.curveTried = true; const c = autoCurveShot(end, top.ratio || 0.8);
-      if (c) { end.k = c.k; end.level = V.curveLevel(c.k); if (!S.levels[f]) { S.levels[f] = end.level; S.levelSrc[f] = 'photo'; } }
-    }
   }
+  const ratio = f => (S.shots[f + 'Top'] && S.shots[f + 'Top'].ratio) || 0.8, te = S.shots.thumbEnd, fe = S.shots.fingersEnd;
+  if (te && te.status === 'captured' && !te.curveTried) { te.curveTried = true; const c = autoCurveShot(te, ratio('thumb')); if (c) S.levels.thumb = { n: V.curveLevel(c.k), k: c.k, src: 'photo' }; }
+  if (fe && fe.status === 'captured' && !fe.curveTried) {
+    fe.curveTried = true; const order = fourOrder(), c = autoCurve4Shot(fe, order.map(ratio));
+    if (c) order.forEach((f, i) => { if (c.ks[i] != null) S.levels[f] = { n: V.curveLevel(c.ks[i]), k: c.ks[i], src: 'photo' }; });
+  }
+  /* the curve is never asked of the customer: when a photo can't be read, the middle level is used and flagged for the shop */
+  FINGERS.forEach(f => { if (!S.levels[f]) S.levels[f] = { n: 3, k: null, src: 'default' }; });
 }
 
-/* ---------- review: show what was read, adjust only if needed ---------- */
+/* ---------- check: only for nails the app is unsure about ---------- */
 function openReview() {
-  S.retake = null; analyseShots();
-  for (const id of ['thumbTop', 'middleTop']) { const sh = S.shots[id]; if (!sh.coin.auto && !sh.coinDone) { openAdjust(id, 'coin', true); return; } }
-  renderReview(); show('s-review');
+  S.retake = null; show('s-calc');
+  setTimeout(() => {
+    analyseShots();
+    for (const f of FINGERS) { const sh = S.shots[f + 'Top']; if (!sh.coin.auto && !sh.coinDone) { openAdjust(f + 'Top', 'coin', true); return; } }
+    const flagged = FINGERS.filter(f => { const t = S.shots[f + 'Top']; return !t.edited && !t.accepted && t.conf < 0.75; });
+    if (!flagged.length) { calculate(); return; }
+    renderReview(flagged); show('s-review');
+  }, 60);
 }
 function cropTop(cv, shot) {
   const x = cv.getContext('2d'), n = shot.nail, ppm = 2 * shot.coin.r / coinById(shot.coinId).d, w = 30 * ppm, k = cv.width / w;
   const ox = (n.L.x + n.R.x) / 2 - w / 2, oy = (n.L.y + n.R.y) / 2 + 2 * ppm - w / 2, P = p => [(p.x - ox) * k, (p.y - oy) * k], a = P(n.L), b = P(n.R);
   x.fillStyle = '#111'; x.fillRect(0, 0, cv.width, cv.height); drawRegion(x, shot.canvas, ox, oy, w, w, cv.width, cv.height);
-  const path = () => { x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.moveTo(a[0], a[1] - 14); x.lineTo(a[0], a[1] + 14); x.moveTo(b[0], b[1] - 14); x.lineTo(b[0], b[1] + 14); };
-  x.lineCap = 'round'; path(); x.lineWidth = 7; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke(); path(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+  const path = () => { x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.moveTo(a[0], a[1] - 16); x.lineTo(a[0], a[1] + 16); x.moveTo(b[0], b[1] - 16); x.lineTo(b[0], b[1] + 16); };
+  x.lineCap = 'round'; path(); x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke(); path(); x.lineWidth = 3.5; x.strokeStyle = '#fff'; x.stroke();
 }
-function cropEnd(cv, shot) {
-  const x = cv.getContext('2d'); x.fillStyle = '#2a2433'; x.fillRect(0, 0, cv.width, cv.height);
-  if (!shot || shot.status !== 'captured') { x.fillStyle = '#cfc8dd'; x.font = '600 24px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('No photo', cv.width / 2, cv.height / 2 + 8); return; }
-  if (!shot.zone) autoCurveShot(shot, 0.8);
-  const z = shot.zone, w = (z.x1 - z.x0) * 1.9; drawRegion(x, shot.canvas, (z.x0 + z.x1) / 2 - w / 2, (z.y0 + z.y1) / 2 - w / 2, w, w, cv.width, cv.height);
-}
-function renderReview() {
-  const body = $('#rvBody'); body.innerHTML = ''; let check = false;
-  for (const f of ['thumb', 'middle']) {
-    const top = S.shots[f + 'Top'], end = S.shots[f + 'End'], ppm = 2 * top.coin.r / coinById(top.coinId).d;
-    const mm = dist(top.nail.L, top.nail.R) / ppm, good = top.edited || top.conf >= 0.75; if (!good) check = true;
-    const hasEnd = !!(end && end.status === 'captured'), lv = S.levels[f], src = S.levelSrc[f];
-    const el = document.createElement('div'); el.className = 'rv';
-    el.innerHTML = `<h2>${f === 'thumb' ? 'Thumb' : 'Middle finger'}</h2>
-      <div class="rvrow"><canvas class="rvc" width="224" height="224" aria-label="Photo from above with the measured width"></canvas><div>
-        <div class="small">Width across the nail</div><div class="rvval">${f1(mm)} mm</div>
-        <span class="tag ${top.edited ? 'you' : good ? 'ok' : 'warn'}">${top.edited ? 'Set by you' : good ? 'Read from the photo' : 'Please check this one'}</span>
-        <div class="rvlinks"><button type="button" data-act="adjust">Adjust</button><button type="button" data-act="retop">Retake</button></div></div></div>
-      <div class="rvrow"><canvas class="rvc" width="224" height="224" aria-label="Photo from the front"></canvas><div>
-        <div class="small">Curve of the nail</div><div class="rvval">${lv ? 'Level ' + lv : 'Not set'}</div>
-        <span class="tag ${!lv ? 'warn' : src === 'photo' ? 'ok' : 'you'}">${!lv ? 'Pick the closest shape' : src === 'photo' ? 'Read from the photo' : 'Picked by you'}</span>
-        <div class="rvlinks"><button type="button" data-act="reend">${hasEnd ? 'Retake' : 'Take this photo'}</button></div></div></div>
-      <div class="levels" role="group" aria-label="Curve of the ${longName(f)} nail">${LEVELS.map(l => `<button type="button" data-lv="${l.n}" aria-pressed="${l.n === lv}">${ILL.level(l.n)}${l.name}</button>`).join('')}</div>
-      <p class="small" style="margin:8px 0 0">${lv && src === 'photo' ? 'Tap another shape if it matches your nail better.' : 'Look at your nail from the front and tap the shape that matches best.'}</p>`;
-    body.appendChild(el);
-    const cvs = $$('canvas', el); cropTop(cvs[0], top); cropEnd(cvs[1], end);
+function renderReview(flagged) {
+  const body = $('#rvBody'); body.innerHTML = ''; body.className = 'rvgrid';
+  $('#rvTitle').textContent = flagged.length === 1 ? 'Please check this nail' : 'Please check these nails';
+  flagged.forEach(f => {
+    const top = S.shots[f + 'Top'], el = document.createElement('div'); el.className = 'rvcard';
+    el.innerHTML = `<canvas class="rvc" width="300" height="300" aria-label="${cap(LONG[f])} from above with the line we measured"></canvas><strong>${cap(LONG[f])}</strong>
+      <div class="rvlinks"><button type="button" data-act="adjust">Adjust</button><button type="button" data-act="retop">Retake</button></div>`;
+    body.appendChild(el); cropTop($('canvas', el), top);
     $('[data-act=adjust]', el).onclick = () => openAdjust(f + 'Top', 'nail');
     $('[data-act=retop]', el).onclick = () => retake(PHOTOS.findIndex(p => p.id === f + 'Top'));
-    $('[data-act=reend]', el).onclick = () => retake(PHOTOS.findIndex(p => p.id === f + 'End'));
-    $$('[data-lv]', el).forEach(b => b.onclick = () => { S.levels[f] = +b.dataset.lv; S.levelSrc[f] = 'you'; renderReview(); });
-  }
-  $('#rvLead').textContent = check ? 'One measurement needs a look. The white line should sit on the left and right edges of the nail. Tap Adjust if it doesn’t.'
-    : 'The white line should sit on the left and right edges of each nail. If it does, you’re done. If not, tap Adjust.';
-  const ready = !!(S.levels.thumb && S.levels.middle);
-  $('#rvGo').disabled = !ready; $('#rvGo').textContent = ready ? 'Looks right: show my size' : 'Pick the curve of each nail to continue';
+  });
+  $('#rvGo').textContent = flagged.length === 1 ? 'The line looks right' : 'The lines look right';
+  $('#rvGo').onclick = () => { flagged.forEach(f => { S.shots[f + 'Top'].accepted = true; }); calculate(); };
 }
-$('#rvGo').addEventListener('click', calculate);
 function retake(i) {
   const p = PHOTOS[i]; S.retake = i; delete S.shots[p.id];
-  if (p.view === 'end') { delete S.levels[p.finger]; delete S.levelSrc[p.finger]; openFront(); return; }
+  if (p.view === 'end') { photoFingers(p).forEach(f => delete S.levels[f]); openFront(); return; }
   if (S.mode === 'photo') { photoShot(i); return; }
   (async () => { try { await ensureCam(); liveTop(i); } catch (e) { cameraUnavailable(); } })();
 }
@@ -1433,38 +1470,35 @@ function openAdjust(id, mode, forced) {
 function setMarkMode(mode) {
   const { p, shot } = MK, coin = coinById(shot.coinId), LAV = '#8E7CC3', BER = '#D9477F'; MK.mode = mode;
   const warn = t => { $('#mkWarn').hidden = !t; $('#mkWarn').textContent = t || ''; };
-  let read;
   if (mode === 'coin') {
     const co = shot.coin, hc = { x: co.x, y: co.y, col: LAV }, he = { x: co.x + co.r, y: co.y, col: BER };
     stage.handles = [hc, he];
-    stage.onMove = h => { if (h === hc) { he.x += hc.x - co.x; he.y += hc.y - co.y; co.x = hc.x; co.y = hc.y; } else co.r = Math.max(4, dist(hc, he)); co.auto = false; MK.moved = true; read(); };
+    stage.onMove = h => { if (h === hc) { he.x += hc.x - co.x; he.y += hc.y - co.y; co.x = hc.x; co.y = hc.y; } else co.r = Math.max(4, dist(hc, he)); co.auto = false; MK.moved = true; };
     stage.paint = (c, st) => { const s = st.toScr(co); c.beginPath(); c.arc(s.x, s.y, co.r * st.view.z, 0, 7); c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.5)'; c.stroke(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); };
     stage.fit(co.x, co.y, co.r * 3.6);
     $('#mkTitle').textContent = 'Outline the coin';
-    $('#mkText').textContent = 'The white circle should sit exactly on the outer edge of the coin. Drag the purple handle to move it and the pink handle to change its size.';
+    $('#mkText').textContent = `The white circle should sit exactly on the outer edge of your ${coin.name} coin. Drag the purple handle to move it and the pink handle to change its size.`;
     $('#mkNext').textContent = 'Save the coin outline'; $('#mkCoinLink').hidden = true;
-    warn(MK.forced ? 'We couldn’t find the coin in this photo, so we can’t tell how big the nail is yet. Outline it by hand, or go back and retake the photo.' : '');
-    read = () => { $('#mkLabel').textContent = `Coin: ${coin.name}, ${coin.d} mm across`; $('#mkValue').textContent = ''; };
+    warn(MK.forced ? `We couldn’t find the coin in the photo of your ${LONG[p.finger]}. Outline it by hand, or go back to retake the photo.` : '');
   } else {
     if (!shot.nail) shot.nail = defaultNail(shot, p.finger);
     const n = shot.nail, hl = { x: n.L.x, y: n.L.y, col: BER }, hr = { x: n.R.x, y: n.R.y, col: BER };
     stage.handles = [hl, hr];
-    stage.onMove = () => { n.L = { x: hl.x, y: hl.y }; n.R = { x: hr.x, y: hr.y }; MK.moved = true; read(); };
+    stage.onMove = () => { n.L = { x: hl.x, y: hl.y }; n.R = { x: hr.x, y: hr.y }; MK.moved = true; };
     stage.paint = (c, st) => { const a = st.toScr(hl), b = st.toScr(hr); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.45)'; c.stroke(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); };
     const ppm = 2 * shot.coin.r / coin.d;
     stage.fit((n.L.x + n.R.x) / 2, (n.L.y + n.R.y) / 2 + 3 * ppm, 30 * ppm);
-    $('#mkTitle').textContent = `Adjust the ${longName(p.finger)} width`;
+    $('#mkTitle').textContent = `Adjust the ${LONG[p.finger]}`;
     $('#mkText').textContent = 'Drag the two pink handles until the white dots sit on the left and right edges of the nail, at its widest point.';
     $('#mkNext').textContent = 'Save'; $('#mkCoinLink').hidden = false; warn('');
-    read = () => { $('#mkLabel').textContent = 'Width across the nail'; $('#mkValue').textContent = f1(dist(n.L, n.R) / (2 * shot.coin.r / coin.d)) + ' mm'; };
   }
-  read(); stage.draw();
+  stage.draw();
 }
 $('#mkCoinLink').addEventListener('click', () => { if (MK) setMarkMode('coin'); });
 $('#mkNext').addEventListener('click', () => {
   if (!MK) return; const sh = MK.shot;
   if (MK.mode === 'coin') { sh.coinDone = true; if (MK.moved && !sh.edited) sh.nailTried = false; }
-  else if (MK.moved) sh.edited = true;
+  else sh.edited = true;
   openReview();
 });
 $('#mkBack').addEventListener('click', () => {
@@ -1476,45 +1510,23 @@ $('#mkBack').addEventListener('click', () => {
 /* ---------- calculation and decision ---------- */
 function calculate() {
   show('s-calc'); readSettings();
-  const out = { fingers: {}, lowConf: [] };
-  for (const f of ['middle', 'thumb']) {
-    const top = S.shots[f + 'Top'], end = S.shots[f + 'End'];
-    const coin = coinById(top.coinId), ppm = 2 * top.coin.r / coin.d, raw = dist(top.nail.L, top.nail.R) / ppm;
+  const out = { fingers: {} };
+  for (const f of FINGERS) {
+    const top = S.shots[f + 'Top'], coin = coinById(top.coinId), ppm = 2 * top.coin.r / coin.d, raw = dist(top.nail.L, top.nail.R) / ppm;
     const fpx = Math.max(top.canvas.width, top.canvas.height) / 2 / Math.tan(S.set.fov * Math.PI / 360), camDist = fpx / ppm;
     const dh = (f === 'thumb' ? S.set.hT : S.set.hF) - S.set.hCoin, factor = S.set.corr ? clamp(1 - dh / camDist, 0.85, 1) : 1, chord = raw * factor;
-    const level = S.levels[f], lf = LEVELS[level - 1].f, model = chord * lf, cal = f === 'thumb' ? S.set.calT : S.set.calF;
-    const hasEnd = !!(end && end.status === 'captured'); if (!hasEnd) out.lowConf.push(f);
-    out.fingers[f] = { raw, factor, chord, model, cal, arc: model * cal, level, lf, src: S.levelSrc[f], k: hasEnd && end.k != null ? end.k : null, camDist, ppm, coin };
+    const lv = S.levels[f], lf = LEVELS[lv.n - 1].f, model = chord * lf, cal = f === 'thumb' ? S.set.calT : S.set.calF;
+    out.fingers[f] = { raw, factor, chord, model, cal, arc: model * cal, level: lv.n, lf, src: lv.src, k: lv.k, camDist, ppm, coin, how: top.edited ? 'set by hand' : top.accepted ? 'confirmed' : 'automatic', conf: top.conf };
   }
-  setTimeout(() => decide(out), 700);
-}
-/* The middle nail stands for index, middle, ring and pinky (4 of 5 nails), the thumb for 1 of 5. */
-function fitShare(pk) {
-  if (pk.fit) return { n: pk.same && !pk.thumbFlag ? 5 : 4 };
-  return { n: pk.thumb >= V.RULES.thumb.min && pk.thumb <= V.RULES.thumb.max ? 1 : 0 };
-}
-function nailsFrom(out) {
-  const m = out.fingers.middle.arc, t = out.fingers.thumb.arc, r = v => Math.round(v * 10) / 10;
-  return { thumb: r(t), index: r(m * NAIL_RATIO.index), middle: r(m), ring: r(m * NAIL_RATIO.ring), pinky: r(m * NAIL_RATIO.pinky) };
+  setTimeout(() => decide(out), 400);
 }
 function decide(out) {
-  out.pick = V.pickSize(out.fingers.middle.arc, out.fingers.thumb.arc); out.share = fitShare(out.pick); out.nails = nailsFrom(out);
-  if (S.wantCustom) openCustom(out, 'wanted');
-  else if (out.share.n / 5 * 100 < S.set.share) openCustom(out, 'nofit');
-  else showResult(out);
+  readSettings();
+  const nails = {}; FINGERS.forEach(f => { nails[f] = Math.round(out.fingers[f].arc * 10) / 10; }); out.nails = nails;
+  out.fit = V.fitSizes(nails, S.guide, 1.0, 0.2); out.sharePct = out.fit.sizes[out.fit.best].n / 5 * 100;
+  out.kind = S.wantCustom ? 'wanted' : out.sharePct >= S.set.share ? 'size' : 'custom';
+  showOutcome(out);
 }
-function ruler(el, label, value, lo, hi, bands) {
-  const W = 320, pad = 14, x = mm => pad + (mm - lo) / (hi - lo) * (W - 2 * pad), tint = ['var(--lav-soft)', 'var(--lav-mid)', 'var(--lav)'];
-  let s = `<svg viewBox="0 0 ${W} 86" role="img" aria-label="${label} ${f1(value)} millimetres on the size ruler">`;
-  bands.forEach((b, i) => { s += `<rect x="${x(b[1])}" y="30" width="${x(b[2]) - x(b[1])}" height="26" style="fill:${tint[i]}"/><text x="${(x(b[1]) + x(b[2])) / 2}" y="48" text-anchor="middle" font-size="14" font-weight="700" style="fill:${i === 2 ? 'var(--bg)' : 'var(--ink)'}">${b[0]}</text>`; });
-  for (let t = lo * 10; t <= hi * 10 + 0.01; t++) { const mm = t / 10, big = t % 10 === 0, mid = t % 5 === 0; s += `<path d="M${x(mm)} 56 v${big ? 12 : mid ? 8 : 4}" style="stroke:var(--ink)" stroke-width="${big ? 1.4 : 0.8}" opacity="${big ? 1 : .55}"/>`; if (big) s += `<text x="${x(mm)}" y="82" text-anchor="middle" font-size="12" style="fill:var(--muted)">${mm}</text>`; }
-  s += `<path d="M${pad} 56 H${W - pad}" style="stroke:var(--ink)" stroke-width="1.4"/>`;
-  const vx = x(clamp(value, lo, hi));
-  s += `<path d="M${vx} 28 l-7 -12 h14z" style="fill:var(--berry)"/><path d="M${vx} 56 V70" style="stroke:var(--berry)" stroke-width="2.4"/></svg>`;
-  el.innerHTML = `<div class="cap"><span>${label}</span><b>${f1(value)} mm</b></div>` + s;
-}
-const MID_BANDS = [['S', 11, 12], ['M', 12, 13], ['L', 13, 14.2]], TH_BANDS = [['S', 14, 15], ['M', 15, 16], ['L', 16, 17.2]];
-
 function bindCal(root, out) {
   const go = root.querySelector('[data-cal-go]'); if (!go) return;
   go.onclick = () => {
@@ -1524,7 +1536,7 @@ function bindCal(root, out) {
       if (!isFinite(v) || v <= 0) continue;
       const c = clamp(v / fi.model, 0.7, 1.6);
       if (f === 'thumb') S.set.calT = c; else S.set.calF = c;
-      fi.cal = c; fi.arc = fi.model * c;
+      (f === 'thumb' ? ['thumb'] : FOUR).forEach(g => { out.fingers[g].cal = c; out.fingers[g].arc = out.fingers[g].model * c; });
       parts.push(`${f === 'thumb' ? 'thumb' : 'fingers'} × ${c.toFixed(2)} (tape ${f1(v)} mm, photos ${f1(fi.model)} mm)`);
     }
     if (!parts.length) return;
@@ -1533,96 +1545,42 @@ function bindCal(root, out) {
     decide(out);
   };
 }
-function detailsHtml(out, pre) {
-  if (out.manual) return '<p class="small">Widths were typed in the test tools, so there are no photo measurements.</p>';
-  let h = '<table class="kv"><tr><th></th><th>Middle</th><th>Thumb</th></tr>';
-  const m = out.fingers.middle, t = out.fingers.thumb, row = (l, a, b) => { h += `<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`; };
-  const lsrc = x => `${x.level} (${x.src === 'photo' ? 'from the photo' : 'picked by eye'})`;
-  row('Coin', `${m.coin.name}, ${m.coin.d} mm`, `${t.coin.name}, ${t.coin.d} mm`);
-  row('Photo scale', f1(m.ppm) + ' px/mm', f1(t.ppm) + ' px/mm');
-  row('Straight width, as measured', f1(m.raw) + ' mm', f1(t.raw) + ' mm');
-  row('Estimated camera distance', Math.round(m.camDist) + ' mm', Math.round(t.camDist) + ' mm');
-  row('Height correction', '× ' + m.factor.toFixed(3), '× ' + t.factor.toFixed(3));
-  row('Straight width, corrected', m.chord.toFixed(2) + ' mm', t.chord.toFixed(2) + ' mm');
-  row('Curve height / width in the photo', m.k == null ? 'n/a' : m.k.toFixed(3), t.k == null ? 'n/a' : t.k.toFixed(3));
-  row('Curve level', lsrc(m), lsrc(t));
-  row('Curve factor for that level', '× ' + m.lf.toFixed(2), '× ' + t.lf.toFixed(2));
-  row('Width along the curve, before calibration', m.model.toFixed(2) + ' mm', t.model.toFixed(2) + ' mm');
-  row('Calibration', '× ' + m.cal.toFixed(2), '× ' + t.cal.toFixed(2));
-  row('Width along the curve, final', m.arc.toFixed(2) + ' mm', t.arc.toFixed(2) + ' mm');
-  h += '</table>';
-  h += `<h2>Check against a tape measure</h2><p class="small">Measure each nail along its curve, from side wall to side wall at the widest point, and type it here. The app sets its calibration from the difference and shows this result again.</p>
-  <div class="field"><label for="${pre}calM">Middle nail by tape, mm</label><input id="${pre}calM" data-cal="middle" type="number" step="0.1" inputmode="decimal"></div>
-  <div class="field"><label for="${pre}calT">Thumb nail by tape, mm</label><input id="${pre}calT" data-cal="thumb" type="number" step="0.1" inputmode="decimal"></div>
+/* everything with numbers lives here, for the shop only */
+function shopHtml(out) {
+  const best = out.fit.best, sz = out.fit.sizes, mark = (z, f) => `${S.guide[z][f]} ${sz[z].fits[f] ? '✓' : '✗'}`;
+  let h = `<p class="small"><b>Decision:</b> ${out.kind === 'size' ? 'size ' + best : out.kind === 'wanted' ? 'custom set, chosen by the customer' : 'custom set'}. Best standard size is ${best} with ${sz[best].n} of 5 nails fitting (${['S', 'M', 'L'].map(z => z + ' ' + sz[z].n + '/5').join(', ')}). A size is recommended from ${S.set.share}%.</p>`;
+  h += '<table class="kv tight"><tr><th>Nail</th><th>Along curve</th><th>S tip</th><th>M tip</th><th>L tip</th></tr>';
+  FINGERS.forEach(f => { h += `<tr><td>${cap(f)}</td><td>${f1(out.nails[f])} mm</td><td>${mark('S', f)}</td><td>${mark('M', f)}</td><td>${mark('L', f)}</td></tr>`; });
+  h += '</table><p class="small">A tip fits when it is at most 1.0 mm wider and at most 0.2 mm narrower than the nail. For a custom set, the other hand uses the same widths.</p>';
+  if (out.manual) return h + '<p class="small">Widths were typed in the test tools, so there are no photo measurements.</p>';
+  h += '<table class="kv tight"><tr><th>Nail</th><th>Straight</th><th>Curve</th><th>Factor</th><th>Reading</th></tr>';
+  FINGERS.forEach(f => { const x = out.fingers[f]; h += `<tr><td>${cap(f)}</td><td>${f1(x.raw)} → ${x.chord.toFixed(2)} mm</td><td>L${x.level} ${x.src === 'photo' ? '(k ' + x.k.toFixed(2) + ')' : '(default)'}</td><td>× ${x.lf.toFixed(2)} × ${x.cal.toFixed(2)}</td><td>${x.how}</td></tr>`; });
+  h += '</table><p class="small">Straight: as measured, then corrected for the nail sitting higher than the coin. Curve: level from the fingertip photo, or the middle level by default when that photo could not be read. Factor: curve level times calibration.</p>';
+  const defs = FINGERS.filter(f => out.fingers[f].src !== 'photo');
+  if (defs.length) h += `<div class="note warn">Lower confidence: no curve reading for ${defs.join(', ')}. The middle level was used.</div>`;
+  h += `<h2>Check against a tape measure</h2><p class="small">Measure along the curve, from side wall to side wall at the widest point. The app sets its calibration from the difference and shows this result again.</p>
+  <div class="field"><label for="calM">Middle nail by tape, mm</label><input id="calM" data-cal="middle" type="number" step="0.1" inputmode="decimal"></div>
+  <div class="field"><label for="calT">Thumb nail by tape, mm</label><input id="calT" data-cal="thumb" type="number" step="0.1" inputmode="decimal"></div>
   <button class="btn soft" data-cal-go type="button">Set calibration from these</button>`;
   if (out.calNote) h += `<div class="note" style="margin-top:12px">${out.calNote}</div>`;
-  return h + '<p class="small" style="margin-top:12px">Rules: middle up to 12.0 mm S, up to 13.0 M, up to 14.2 L. Thumb up to 15.0 S, up to 16.0 M, up to 17.2 L. The middle nail counts for four nails and the thumb for one. Below the share set in the test tools, the app offers a custom set. Widths are rounded to 0.1 mm before the rules are applied.</p>';
+  return h;
 }
-function finalTable(nails, measured) {
-  let h = '<table class="kv"><tr><th>Nail</th><th>Width along the curve</th></tr>';
-  FINGERS.forEach(f => { h += `<tr><td>${FNAME[f]}${measured ? `<br><span class="small">${f === 'thumb' || f === 'middle' ? 'measured' : 'estimated from the middle nail'}</span>` : ''}</td><td>${f1(nails[f])} mm</td></tr>`; });
-  return h + '</table>';
+function showOutcome(out) {
+  const size = out.fit.best, letter = $('#resLetter'), custom = out.kind !== 'size';
+  $('#resKicker').textContent = out.kind === 'wanted' ? 'Your custom set' : 'We recommend';
+  letter.textContent = custom ? 'Custom' : size; letter.classList.toggle('word', custom);
+  $('#resWhy').textContent = out.kind === 'size' ? `Size ${size} is the best match for your nails.`
+    : out.kind === 'wanted' ? 'We have what we need. Your set will be made to fit each of your nails, using this scan.'
+      : 'Your nails don’t match one of our standard sizes closely enough. A custom set is made to fit each of your nails, using this scan.';
+  $('#resAdd').textContent = custom ? 'Add custom set to cart' : `Add size ${size} to cart`;
+  $('#resAdd').onclick = () => { if (custom) S.customNails = out.nails; show('s-product'); addToCart(custom ? 'Custom' : size); };
+  $('#resDetails').innerHTML = shopHtml(out); bindCal($('#resDetails'), out); $('#s-result details.more').open = !!out.calNote; show('s-result');
 }
-function showResult(out) {
-  const pk = out.pick;
-  $('#resLetter').textContent = pk.size; $('#resExtra').textContent = pk.same ? '' : `with ${pk.thumbSize} thumbs`;
-  const tip = { S: 12, M: 13, L: 14 }[pk.size], ttip = { S: 15, M: 16, L: 17 }[pk.thumbSize];
-  let why = `${out.share.n} of your 5 nails fit size ${pk.size}. Your middle nail is ${f1(pk.mid)} mm along the curve, so the ${tip} mm tip is the smallest that covers it. `;
-  why += pk.same ? `Your thumb (${f1(pk.thumb)} mm) fits the same size.` : `Your thumb is ${f1(pk.thumb)} mm, which needs the ${ttip} mm thumb tip from size ${pk.thumbSize}.`;
-  if (pk.thumbFlag === 'narrow') why += ' The S thumb tip will be more than 1 mm wider than your thumbnail and needs filing.';
-  if (pk.thumbFlag === 'wide') why += ' Even the L thumb tip is narrower than your thumbnail.';
-  $('#resWhy').textContent = why;
-  const lc = out.lowConf || [], cf = $('#resConf'); cf.hidden = !lc.length;
-  if (lc.length) cf.textContent = `Lower confidence: there was no front photo of your ${lc.join(' and ')} nail, so its curve was picked by eye.`;
-  ruler($('#rulMid'), 'Middle nail', pk.mid, 10, 15, MID_BANDS); ruler($('#rulThumb'), 'Thumb nail', pk.thumb, 13, 18, TH_BANDS);
-  $('#resFinal').innerHTML = finalTable(out.nails, true);
-  $('#resAdd').textContent = `Add size ${pk.size}${pk.same ? '' : ' with ' + pk.thumbSize + ' thumbs'} to cart`;
-  $('#resAdd').onclick = () => { show('s-product'); addToCart(pk.size, pk.same ? null : pk.thumbSize); };
-  $('#resCustom').onclick = () => openCustom(out, 'choice');
-  $('#resDetails').innerHTML = detailsHtml(out, 'r'); bindCal($('#resDetails'), out); $('#s-result details.more').open = !!out.calNote; show('s-result');
-}
-$('#resAgain').addEventListener('click', () => { S.wantCustom = false; newScan(); openSetup(); });
-
-/* ---------- custom set ---------- */
-function openCustom(out, why) {
-  const pre = out ? out.nails : null, grid = $('#cuGrid');
-  let h = '<span></span><span class="hd">Left</span><span class="hd">Right</span>';
-  FINGERS.forEach(f => {
-    const tag = pre && !out.manual ? (f === 'thumb' || f === 'middle' ? 'measured' : 'estimated') : '';
-    h += `<span class="nm">${FNAME[f]}${tag ? `<small>${tag}</small>` : ''}</span>`;
-    ['L', 'R'].forEach(hd => { const v = S.customVals && why === 'edit' ? S.customVals[hd][f] : pre ? pre[f] : ''; h += `<input type="number" step="0.1" inputmode="decimal" data-h="${hd}" data-f="${f}" aria-label="${FNAME[f]}, ${hd === 'L' ? 'left' : 'right'} hand, mm" value="${v === '' ? '' : f1(v)}">`; });
-  });
-  grid.innerHTML = h;
-  const pk = out && out.pick, lead = $('#cuLead'); $('#cuWarn').hidden = true;
-  const filled = out && !out.manual ? ` Here are the numbers from your photos, but please recheck each one with a soft tape along the curve of the nail. Thumb and middle nail are measured, the others are estimated from your middle nail, and the other hand is a copy of your ${S.hand} hand.` : out ? ' We filled in the numbers from the widths you typed. Please recheck each one.' : '';
-  if (why === 'nofit') {
-    $('#cuTitle').textContent = 'A custom set fits you better';
-    lead.textContent = (pk.fit ? `Only ${out.share.n} of your 5 nails fit size ${pk.size}.` : `At most ${out.share.n} of your 5 nails would fit one size: your middle nail is ${f1(pk.mid)} mm along the curve, and S, M and L cover 11.0 to 14.2 mm.`) + filled;
-  } else {
-    $('#cuTitle').textContent = 'Your custom set';
-    lead.textContent = out ? 'A custom set is made to the width of each nail.' + filled : 'A custom set is made to the width of each nail. Measure every nail along its curve with a soft tape, from side wall to side wall at the widest point. Or scan your nails first and we fill in a starting point.';
-  }
-  $('#cuScan').textContent = out ? 'Scan again' : 'Scan my nails to fill these in';
-  const more = $('#cuMore'); more.hidden = !(out && !out.manual);
-  if (!more.hidden) { $('#cuDetails').innerHTML = detailsHtml(out, 'c'); bindCal($('#cuDetails'), out); more.open = !!out.calNote; }
-  show('s-custom');
-}
-$('#cuScan').addEventListener('click', () => { S.wantCustom = true; newScan(); openSetup(); });
-$('#cuGo').addEventListener('click', () => {
-  const vals = { L: {}, R: {} }; let bad = false;
-  $$('#cuGrid input').forEach(i => { const v = parseFloat(i.value); if (!isFinite(v) || v < 5 || v > 30) bad = true; else vals[i.dataset.h][i.dataset.f] = Math.round(v * 10) / 10; });
-  if (bad) { const w = $('#cuWarn'); w.hidden = false; w.textContent = 'Fill in all ten nails with a width between 5 and 30 mm.'; return; }
-  S.customVals = vals;
-  let h = '<table class="kv"><tr><th>Nail</th><th>Left</th><th>Right</th></tr>';
-  FINGERS.forEach(f => { h += `<tr><td>${FNAME[f]}</td><td>${f1(vals.L[f])} mm</td><td>${f1(vals.R[f])} mm</td></tr>`; });
-  $('#fiTable').innerHTML = h + '</table>'; show('s-final');
-});
-$('#fiBack').addEventListener('click', () => show('s-custom'));
-$('#fiAdd').addEventListener('click', () => { show('s-product'); addToCart('Custom', null, S.customVals); });
+$('#resAgain').addEventListener('click', () => { newScan(); openSetup(); });
 
 renderSizes();
 /* hooks for automated tests */
-window.__nail = { S, V, detectCoin, autoNailShot, autoCurveShot, analyseShots, PHOTOS, get CS() { return CS; }, cam };
+window.__nail = { S, V, detectCoin, autoNailShot, autoCurveShot, autoCurve4Shot, analyseShots, PHOTOS, get CS() { return CS; }, cam };
 })();
 </script>
 </body>
